@@ -1,0 +1,70 @@
+# Forma — Centre de formation
+
+Projet de fin de module React.js. Cette base de démonstration couvre les parcours métier principaux avec React, Vite, Express et un stockage local persistant ou MySQL.
+
+## Démarrage
+
+Installer Node.js 22.12 ou supérieur, puis ouvrir un terminal dans ce dossier.
+
+```powershell
+npm install
+npm run dev
+```
+
+Ouvrir l’adresse affichée par Vite, généralement http://localhost:5173. L’API écoute sur le port 3001. Au premier lancement, les données de démonstration sont créées dans `data/state.json`.
+
+Pour une version compilée, lancer `npm run build` puis `npm start` et ouvrir http://127.0.0.1:3001.
+
+## MySQL
+
+Créer une base nommée `centre_formation` dans MySQL. Dans le même terminal PowerShell, définir les variables avant de démarrer.
+
+```powershell
+$env:DB_HOST="127.0.0.1"
+$env:DB_PORT="3306"
+$env:DB_USER="votre_utilisateur"
+$env:DB_PASSWORD="votre_mot_de_passe"
+$env:DB_NAME="centre_formation"
+npm run dev
+```
+
+Le serveur crée une table `app_state` contenant un document JSON. Les modifications sont enregistrées dans une transaction. Ce choix simplifie la reprise du projet. Une évolution possible consiste à normaliser les tables et leurs relations. Les données locales et MySQL sont indépendantes.
+
+## Parcours de démonstration
+
+Le menu « Vue de démonstration » permet de changer de rôle. Il n’existe pas encore de comptes ni de connexion. Cette application est destinée à une démonstration locale avec des données fictives. Une véritable gestion des identités et des autorisations reste nécessaire avant toute mise en ligne.
+
+1. Visiteur : rechercher React, ouvrir le programme et inscrire un apprenant à la séance proposée.
+2. Formateur : créer un profil dans Profil. Dans la vue administrateur, valider ce profil. Sélectionner ensuite ce formateur et créer un module avec chapitres et éléments.
+3. Administrateur : valider ou refuser le module avec un motif. Un module modifié repasse en attente et disparaît du catalogue public.
+4. Formateur : planifier une séance à partir d’un module validé, puis créer un QCM pour la séance.
+5. Apprenant : sélectionner une inscription et répondre au QCM. La note de séance devient disponible après sa fin.
+6. Formateur : consulter les résultats dans QCM et résultats.
+
+La séance initiale est programmée sept jours après la création des données. Pour démontrer la notation immédiatement, créer une séance dont la date est passée et inscrire un apprenant de test.
+
+## Organisation
+
+- `src/main.jsx` contient les vues et formulaires React.
+- `src/style.css` contient la présentation responsive.
+- `server/index.js` contient les routes de l’API et les actions métier.
+- `server/logic.js` contient les règles de durée, d’inscription, de notation et de score.
+- `server/store.js` gère la persistance locale ou MySQL.
+- `server/seed.js` fournit les données initiales.
+- `server/logic.test.js` contient les tests unitaires.
+
+## Reprendre le travail
+
+Lancer `npm test` pour les tests métier, puis `npm run build` pour vérifier la compilation. Les changements de données sont persistants. Pour repartir de zéro en mode local, arrêter le serveur et renommer `data/state.json` en sauvegarde avant de redémarrer.
+
+Priorités restantes
+
+1. Vérifier les parcours dans le navigateur avec les dépendances installées.
+2. Ajouter une connexion et une gestion réelle des rôles si l’enseignant l’exige.
+3. Normaliser les tables MySQL si une base relationnelle détaillée est attendue.
+4. Séparer les vues de `src/main.jsx` en composants lorsque le projet grandit.
+5. Préparer une vidéo de démonstration de cinq minutes maximum et vérifier les modalités de remise dans l’énoncé.
+
+## Déroulé proposé pour la vidéo
+
+Présenter le catalogue, inscrire un apprenant, montrer la validation d’un module, créer une séance et un QCM, puis présenter le résultat côté apprenant et formateur. Préparer les données avant l’enregistrement.
