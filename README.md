@@ -2,6 +2,8 @@
 
 Projet de fin de module React.js. Cette base de démonstration couvre les parcours métier principaux avec React, Vite, Express et un stockage local persistant ou MySQL.
 
+La navigation utilise React Router. Socket.IO transmet les changements aux onglets connectés.
+
 ## Démarrage
 
 Installer Node.js 22.12 ou supérieur, puis ouvrir un terminal dans ce dossier.
@@ -43,6 +45,14 @@ Le menu « Vue de démonstration » permet de changer de rôle. Il n’existe pa
 
 Les nouvelles données de démonstration comprennent une séance future et une séance passée avec Lina Exemple. Dans la vue apprenant, sélectionner Lina pour répondre au QCM et noter la séance. Les fichiers de données existants sont conservés lors des mises à jour du code.
 
+La notation exige désormais une présence confirmée. Pour la séance passée de Lina, utiliser « Présences » côté formateur et noter sa présence sur place avant de l’évaluer.
+
+### Présence en temps réel
+
+Les nouvelles données incluent aussi une séance à distance en cours pendant deux heures après leur création. Dans deux onglets, sélectionner le formateur dans le premier et Lina dans le second. Depuis « Présences », lancer une vérification de 30 secondes. Confirmer dans la vue apprenant. Le suivi affiche les réponses et le taux par apprenant après expiration du délai.
+
+Si la séance de démonstration a expiré, créer une nouvelle séance à distance dont le début se situe dans le passé et la fin dans le futur, puis inscrire un apprenant. Socket.IO transmet les changements aux onglets connectés.
+
 ## Organisation
 
 - `src/main.jsx` contient les vues et formulaires React.
@@ -50,11 +60,14 @@ Les nouvelles données de démonstration comprennent une séance future et une s
 - `src/style.css` contient la présentation responsive.
 - `server/index.js` contient les routes de l’API.
 - `server/actions.js` contient les actions métier.
+- `server/attendance.js` gère les vérifications de présence et les délais.
+- `src/Dashboard.jsx` et `src/Presence.jsx` affichent les tableaux de bord et le suivi des présences.
 - `server/logic.js` contient les règles de durée, d’inscription, de notation et de score.
 - `server/store.js` gère la persistance locale ou MySQL.
 - `server/seed.js` fournit les données initiales.
 - `server/logic.test.js` contient les tests unitaires.
 - `server/workflow.test.js` vérifie les parcours de validation et de formation.
+- `server/attendance.test.js` vérifie les délais et les confirmations.
 
 ## Reprendre le travail
 
@@ -62,8 +75,8 @@ Lancer `npm test` pour les tests métier, puis `npm run build` pour vérifier la
 
 Priorités restantes
 
-1. Vérifier les parcours dans le navigateur avec les dépendances installées.
-2. Ajouter une connexion et une gestion réelle des rôles si l’enseignant l’exige.
+1. Vérifier les autres parcours dans le navigateur et avec MySQL.
+2. Ajouter des comptes personnels et une gestion réelle des rôles.
 3. Normaliser les tables MySQL si une base relationnelle détaillée est attendue.
 4. Séparer les vues de `src/main.jsx` en composants lorsque le projet grandit.
 5. Préparer une vidéo de démonstration de cinq minutes maximum et vérifier les modalités de remise dans l’énoncé.

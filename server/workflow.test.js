@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seed } from './seed.js';
 import { executeAction } from './actions.js';
+import { startCheck, confirmCheck } from './attendance.js';
 
 test('validation du formateur et publication du module', () => {
   const state = seed();
@@ -32,6 +33,10 @@ test('séance, inscription, QCM et évaluation', () => {
   const attempt = run('attempt', {quizId:quiz.id,registrationId:registration.id,answers:[0]});
   assert.equal(attempt.score, 3);
   assert.throws(() => run('attempt', {quizId:quiz.id,registrationId:registration.id,answers:[0]}), /indisponible/);
+  assert.throws(() => run('rate', {registrationId:registration.id,stars:5}), /Participation/);
+  const now = Date.parse(session.start) + 1000;
+  const round = startCheck(state, session.id, 't1', now);
+  confirmCheck(state, round.id, registration.id, now + 1000);
   run('rate', {registrationId:registration.id,stars:5,comment:'Bien'});
   assert.equal(state.ratings.at(-1).stars, 5);
 });

@@ -12,9 +12,13 @@ export function seed() {
     ] }],
     sessions: [
       { id: 's1', moduleId: 'm1', start: future.toISOString(), end: end.toISOString(), minutes: 180, price: 250, mode: 'both', capacity: 20, chapters: [0, 1] },
-      { id: 's0', moduleId: 'm1', start: past.toISOString(), end: pastEnd.toISOString(), minutes: 180, price: 250, mode: 'onsite', capacity: 20, chapters: [0, 1] }
+      { id: 's0', moduleId: 'm1', start: past.toISOString(), end: pastEnd.toISOString(), minutes: 180, price: 250, mode: 'onsite', capacity: 20, chapters: [0, 1] },
+      { id: 'live', moduleId: 'm1', start: new Date(Date.now()-3600000).toISOString(), end: new Date(Date.now()+7200000).toISOString(), minutes: 180, price: 250, mode: 'online', capacity: 20, chapters: [0, 1] }
     ],
-    registrations: [{ id: 'r0', sessionId: 's0', name: 'Lina Exemple', email: 'lina@example.test', phone: '0600000001', mode: 'onsite' }],
+    registrations: [
+      { id: 'r0', sessionId: 's0', name: 'Lina Exemple', email: 'lina@example.test', phone: '0600000001', mode: 'onsite' },
+      { id: 'r-live', sessionId: 'live', name: 'Lina Exemple', email: 'lina@example.test', phone: '0600000001', mode: 'online' }
+    ],
     ratings: [],
     quizzes: [{ id: 'q0', sessionId: 's0', questions: [
       { text: 'Quel Hook permet de gérer un état local ?', options: ['useState', 'useEffect'], correct: 0, points: 2 },

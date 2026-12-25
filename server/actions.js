@@ -1,4 +1,5 @@
 import { enroll, rate, score } from './logic.js';
+import { startCheck, confirmCheck, markOnsite, participated } from './attendance.js';
 
 export function executeAction(state, action, b) {
   switch (action) {
@@ -50,7 +51,12 @@ export function executeAction(state, action, b) {
       break;
     }
     case 'enroll': return enroll(state, b.sessionId, b, b.mode);
-    case 'rate': rate(state, b.registrationId, b.stars, b.comment); break;
+    case 'presence-start': return startCheck(state, b.sessionId, b.trainerId, Date.now(), Number(b.seconds || 30));
+    case 'presence-confirm': confirmCheck(state, b.roundId, b.registrationId); break;
+    case 'presence-onsite': markOnsite(state, b.registrationId, b.trainerId); break;
+    case 'rate':
+      if (!participated(state, b.registrationId)) throw Error('Participation non confirmée');
+      rate(state, b.registrationId, b.stars, b.comment); break;
     case 'quiz': {
       if (!state.sessions.some(s => s.id === b.sessionId) || !b.questions?.length || b.questions.some(q => !q.text?.trim() || q.options?.length < 2 || q.options.some(o => !o.trim()) || !Number.isInteger(q.correct) || !q.options[q.correct] || !Number.isFinite(Number(q.points)) || Number(q.points) <= 0)) throw Error('QCM incomplet');
       state.quizzes.push({ id: crypto.randomUUID(), sessionId: b.sessionId, questions: b.questions });

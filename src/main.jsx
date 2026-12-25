@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { BrowserRouter, useLocation, useNavigate } from 'react-router-dom';
 import './style.css';
 import { form, field, select, submit, card } from './ui.jsx';
+import { io } from 'socket.io-client';
+import { Presence } from './Presence.jsx';
+import { Dashboard } from './Dashboard.jsx';
 
 const total = m => m.chapters.reduce((n,c) => n + c.items.reduce((s,i) => s + Number(i.minutes),0),0);
 const time = n => `${Math.floor(n/60)} h ${String(n%60).padStart(2,'0')}`;
@@ -9,8 +13,13 @@ const date = d => new Date(d).toLocaleString('fr-FR', { dateStyle:'medium', time
 const status = { approved:'Validé', pending:'En attente', rejected:'Refusé' };
 const modes = { both:'Hybride', onsite:'Présentiel', online:'À distance' };
 const blankChapter = () => ({title:'',items:[{title:'',minutes:30}]});
+const nav = { public:[['catalogue','Catalogue']], admin:[['dashboard','Tableau de bord'],['reviews','Validations'],['domains','Domaines']], trainer:[['dashboard','Tableau de bord'],['profile','Profil'],['modules','Modules'],['sessions','Séances'],['quizzes','QCM et résultats'],['presence','Présences']], learner:[['dashboard','Tableau de bord'],['learning','Mes inscriptions']] };
 function App() {
-  const [data,setData] = useState(null), [role,setRole] = useState('public'), [page,setPage] = useState('catalogue');
+  const location=useLocation(), navigateTo=useNavigate();
+  const [,requestedRole,requestedPage]=location.pathname.split('/');
+  const role=Object.hasOwn(nav,requestedRole) ? requestedRole : 'public';
+  const page=nav[role].some(([p]) => p===requestedPage) ? requestedPage : nav[role][0][0];
+  const [data,setData] = useState(null);
   const [message,setMessage] = useState(''), [error,setError] = useState(''), [trainer,setTrainer] = useState('t1');
   const [registration,setRegistration] = useState(''), [selected,setSelected] = useState(null);
   const [query,setQuery] = useState(''), [domain,setDomain] = useState(''), [specialty,setSpecialty] = useState('');
@@ -22,7 +31,12 @@ function App() {
     if (!r.ok) throw Error('API indisponible');
     setData(await r.json());
   }
-  useEffect(() => { refresh().catch(e => setError(e.message)); },[]);
+  useEffect(() => {
+    refresh().catch(e => setError(e.message));
+    const socket=io();
+    socket.on('state-changed', () => refresh().catch(e => setError(e.message)));
+    return () => socket.disconnect();
+  },[]);
   async function action(name,body) {
     setError(''); setMessage('');
     try {
@@ -33,8 +47,8 @@ function App() {
       return result;
     } catch(e) { setError(e.message); return null; }
   }
-  function navigate(r,p) { setRole(r); setPage(p); setSelected(null); setError(''); setMessage(''); setDraft(null); }
-  const nav = { public:[['catalogue','Catalogue']], admin:[['reviews','Validations'],['domains','Domaines']], trainer:[['profile','Profil'],['modules','Modules'],['sessions','Séances'],['quizzes','QCM et résultats']], learner:[['learning','Mes inscriptions']] };
+  function navigate(r,p) { navigateTo('/'+r+'/'+p); setSelected(null); setError(''); setMessage(''); setDraft(null); }
+  useEffect(() => { setSelected(null); setDraft(null); setError(''); setMessage(''); },[location.pathname]);
   const roleNames = {public:'Visiteur',admin:'Administrateur',trainer:'Formateur',learner:'Apprenant'};
   const trainerName = id => data?.trainers.find(t => t.id === id)?.name || 'Formateur';
   const moduleName = id => data?.modules.find(m => m.id === id)?.title || 'Module';
@@ -44,14 +58,20 @@ function App() {
   function changeDraft(fn) { setDraft(old => { const copy=structuredClone(old); fn(copy); return copy; }); }
   if (!data) return <main>{error || 'Chargement…'}</main>;
   const modules = data.modules.filter(m => m.trainerId === trainer);
+  const sessionMatches = s => (!modeFilter || s.mode === modeFilter || s.mode === 'both') && (!priceFilter || s.price <= Number(priceFilter)) && (!dateFilter || s.start.slice(0,10) === dateFilter) && (!trainerFilter || data.modules.find(m => m.id === s.moduleId)?.trainerId === trainerFilter);
   const hasSessionFilter = Boolean(modeFilter || priceFilter || dateFilter || trainerFilter);
   const publicModules = data.modules.filter(m => m.status === 'approved' && (!domain || m.domain === domain) && (!specialty || m.specialty === specialty) && (m.title+' '+m.domain+' '+m.specialty).toLowerCase().includes(query.toLowerCase()) && (!hasSessionFilter || data.sessions.some(s => s.moduleId===m.id && sessionMatches(s))));
-  const sessionMatches = s => (!modeFilter || s.mode === modeFilter || s.mode === 'both') && (!priceFilter || s.price <= Number(priceFilter)) && (!dateFilter || s.start.slice(0,10) === dateFilter) && (!trainerFilter || data.modules.find(m => m.id === s.moduleId)?.trainerId === trainerFilter);
   return <>
     <header><div className="brand"><span>F</span><div>Forma<small>Centre de formation</small></div></div><div className="role"><label>Vue de démonstration<select value={role} onChange={e => navigate(e.target.value,nav[e.target.value][0][0])}>{Object.entries(roleNames).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></label></div></header>
     <nav>{nav[role].map(([p,l]) => <button key={p} className={page===p?'active':''} onClick={() => navigate(role,p)}>{l}</button>)}</nav>
     <main>
       {error && <p className="alert error">{error}</p>}{message && <p className="alert">{message}</p>}
+      {role==='trainer' && <label className="switch">Formateur sélectionné<select value={trainer} onChange={e => {setTrainer(e.target.value);setDraft(null);}}>{data.trainers.map(t => <option key={t.id} value={t.id}>{t.name} · {status[t.status]}</option>)}</select></label>}
+      {role==='trainer' && page==='presence' && <>
+        <Presence data={data} role={role} trainer={trainer} registration={registration} action={action}/>
+      </>}
+      {role==='learner' && <Presence data={data} role={role} trainer={trainer} registration={registration} action={action}/>}
+      {page==='dashboard' && <Dashboard data={data} role={role} trainer={trainer} registration={registration} setRegistration={setRegistration} navigate={navigate}/>}
       {role === 'public' && <>
         <section className="hero"><div className="eyebrow">CATALOGUE DES FORMATIONS</div><h1>Apprenez à votre rythme.</h1><p>Découvrez les programmes et inscrivez-vous aux prochaines séances.</p></section>
         <section className="filters">
@@ -90,7 +110,6 @@ function App() {
           {m.status==='pending' && <><button onClick={() => action('module-review',{id:m.id,approve:true})}>Valider</button>{form(b => action('module-review',{id:m.id,approve:false,reason:b.reason}),<>{field('Motif du refus','reason')}{submit('Refuser')}</>)}</>}</>))}</div>
       </>}
       {role==='trainer' && <>
-        <label className="switch">Formateur sélectionné<select value={trainer} onChange={e => {setTrainer(e.target.value);setDraft(null);}}>{data.trainers.map(t => <option key={t.id} value={t.id}>{t.name} · {status[t.status]}</option>)}</select></label>
         {page==='profile' && <><h1>Espace formateur</h1><p>Créer un profil pour le soumettre à l’administrateur.</p>
           {form(async (b,el) => {
             const file=el.elements.photo.files[0];
@@ -157,17 +176,18 @@ function App() {
         <label>Inscription<select value={registration} onChange={e => setRegistration(e.target.value)}><option value="">Choisir</option>
           {data.registrations.map(r => <option key={r.id} value={r.id}>{r.name} · {moduleName(data.sessions.find(s => s.id===r.sessionId)?.moduleId)}</option>)}
         </select></label>
-        {data.registrations.filter(r => r.id===registration).map(r => {
+        {data.registrations.filter(r => r.email===data.registrations.find(x => x.id===registration)?.email).map(r => {
           const s=data.sessions.find(x => x.id===r.sessionId);
           if (!s) return null;
           const ended=Date.now()>=Date.parse(s.end);
           const rating=data.ratings.find(x => x.registrationId===r.id);
+          const attended=data.onsiteAttendance?.includes(r.id) || data.attendanceRounds?.some(round => round.responses[r.id]);
           const module=data.modules.find(m => m.id===s.moduleId);
           const elements=s.elements || (module?.chapters || []).flatMap((c,i) => s.chapters.includes(i) ? c.items.map((_,j) => ({chapter:i,item:j})) : []);
           return <section className="panel" key={r.id}><h2>{moduleName(s.moduleId)}</h2><p>{date(s.start)} · {modes[r.mode]}</p>
             <h3>Programme de la séance</h3>
             <ul>{elements.map((e,i) => {const item=module?.chapters[e.chapter]?.items[e.item];return item ? <li key={i}>{item.title} · {item.minutes} min</li> : null;})}</ul>
-            <h3>Évaluer la séance</h3>{rating ? <p>Note enregistrée · {rating.stars}/5</p> : ended ? form(b => action('rate',{registrationId:r.id,stars:Number(b.stars),comment:b.comment}),<>
+            <h3>Évaluer la séance</h3>{rating ? <p>Note enregistrée · {rating.stars}/5</p> : ended && !attended ? <p>La participation doit être confirmée par le suivi de présence.</p> : ended ? form(b => action('rate',{registrationId:r.id,stars:Number(b.stars),comment:b.comment}),<>
               <fieldset><legend>Note</legend>{[1,2,3,4,5].map(n => <label className="check" key={n}><input type="radio" name="stars" value={n} required/>{'★'.repeat(n)} ({n}/5)</label>)}</fieldset><label>Commentaire facultatif<input name="comment"/></label>{submit('Évaluer')}</>) : <p>Disponible après la fin de la séance.</p>}
             <h3>Évaluations des apprenants</h3><p>Moyenne · {(() => {const a=data.ratings.filter(x => x.sessionId===s.id);return a.length?(a.reduce((n,x) => n+x.stars,0)/a.length).toFixed(1)+' / 5':'Aucune note';})()}</p>
             {data.quizzes.filter(q => q.sessionId===s.id).map(q => {
@@ -183,4 +203,4 @@ function App() {
     <footer>Forma · Projet pédagogique · Mode démonstration</footer>
   </>;
 }
-createRoot(document.getElementById('root')).render(<App/>);
+createRoot(document.getElementById('root')).render(<BrowserRouter><App/></BrowserRouter>);
