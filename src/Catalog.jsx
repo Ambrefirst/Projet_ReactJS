@@ -65,8 +65,8 @@ export function Catalog({data,moduleId,initialDomain='',initialTab='programme',o
     </> : <>
       <section className="catalog-hero">
         <div className="hero-copy"><div className="hero-kicker"><Icon name="spark" size={15}/> CATALOGUE DES FORMATIONS</div>
-          <h1>Développez vos<br/>compétences.</h1>
-          <p>Explorez les programmes, choisissez une séance et avancez à votre rythme.</p>
+          <h1>Apprenez. Progressez.<br/>Réussissez.</h1>
+          <p>Découvrez nos formations en présentiel et à distance, et avancez à votre rythme.</p>
           <button className="hero-button" onClick={() => document.getElementById('formations')?.scrollIntoView({block:'start'})}>Explorer les formations <Icon name="arrow" size={17}/></button>
         </div><HeroArt/>
       </section>

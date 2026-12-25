@@ -4,10 +4,10 @@ import { Icon } from './Icons.jsx';
 const icons={catalogue:'book',dashboard:'grid',reviews:'check',domains:'layers',domaines:'layers',profile:'user',modules:'layers',sessions:'calendar',quizzes:'chart',presence:'activity',learning:'graduation'};
 export function Shell({role,page,nav,navigate,identity,openAccess,openAccount,signOut,children}) {
   const current=nav[role].find(([p]) => p===page)?.[1] || 'Catalogue';
-  return <div className="app-shell">
+  return <div className={role==='public'?'app-shell public-shell':'app-shell'}>
     <aside className="sidebar">
       <button className="logo-lockup" onClick={() => navigate('public','catalogue')} aria-label="Forma, accueil">
-        <span className="logo-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 8 24 4v6L7 14zM7 16l13-3v6L7 22zM7 24l7-2v6l-7 2z" fill="currentColor"/></svg></span>
+        <span className="logo-mark"><Icon name="graduation" size={27}/></span>
         <span>Forma<small>Centre de formation</small></span>
       </button>
       <div className="side-caption">{role==='public'?'DÉCOUVRIR':'ESPACE PERSONNEL'}</div>

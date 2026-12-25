@@ -21,15 +21,22 @@ export function Dashboard({data,role,trainer,registration,navigate}) {
     <Icon name="calendar" size={18}/>
   </div>;
   return <>
-    <div className="dashboard-heading"><div className="section-kicker">ESPACE {role==='admin'?'ADMINISTRATION':role==='trainer'?'FORMATEUR':'APPRENANT'}</div>
-      <h1>Tableau de bord</h1><p>Retrouvez vos informations et activités en un coup d’œil.</p></div>
+    <div className="dashboard-heading"><div><div className="section-kicker">ESPACE {role==='admin'?'ADMINISTRATION':role==='trainer'?'FORMATEUR':'APPRENANT'}</div>
+      <h1>{role==='trainer' && data.trainers.find(t => t.id===trainer) ? 'Bonjour, '+data.trainers.find(t => t.id===trainer).name.split(' ')[0] : role==='learner' && own ? 'Bonjour, '+own.name.split(' ')[0] : 'Tableau de bord'}</h1>
+      <p>Retrouvez vos informations et activités en un coup d’œil.</p></div>
+      <span className="dashboard-date"><Icon name="calendar" size={18}/>{new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</span></div>
     {role==='admin' && <>
       <div className="metrics">
         {metric('Formateurs à valider',data.trainers.filter(t => t.status==='pending').length,'reviews')}
         {metric('Contenus à valider',data.modules.filter(m => m.status==='pending').length,'reviews')}
         {metric('Domaines',data.domains.length,'domains')}
       </div>
-      <section className="dashboard-panel"><h2>Statistiques générales</h2><p>{data.trainers.length} formateurs · {data.modules.length} modules · {data.sessions.length} séances · {data.registrations.length} inscriptions</p></section>
+      <div className="dashboard-columns"><ActivityChart sessions={data.sessions}/>
+      <section className="dashboard-panel"><div className="section-kicker">À TRAITER</div><h2>Validations en attente</h2>
+        <div className="queue-line"><Icon name="user"/><span>Formateurs</span><b>{data.trainers.filter(t => t.status==='pending').length}</b></div>
+        <div className="queue-line"><Icon name="book"/><span>Modules</span><b>{data.modules.filter(m => m.status==='pending').length}</b></div>
+        <button className="secondary" onClick={() => navigate(role,'reviews')}>Ouvrir les validations <Icon name="arrow" size={16}/></button>
+      </section></div>
     </>}
     {role==='trainer' && <>
       <div className="metrics">
@@ -57,3 +64,24 @@ export function Dashboard({data,role,trainer,registration,navigate}) {
     </>}
   </>;
 }
+
+function ActivityChart({sessions}) {
+
+  const months=Array.from({length:6},(_,i) => {
+
+    const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-5+i);
+
+    return {label:d.toLocaleDateString('fr-FR',{month:'short'}),year:d.getFullYear(),month:d.getMonth()};
+
+  }).map(m => ({...m,count:sessions.filter(s => {const d=new Date(s.start);return d.getFullYear()===m.year && d.getMonth()===m.month;}).length}));
+
+  const max=Math.max(1,...months.map(m => m.count));
+
+  return <section className="dashboard-panel"><div className="section-kicker">STATISTIQUES</div><h2>Activité des séances</h2><p>Les six derniers mois</p>
+
+    <div className="activity-bars">{months.map(m => <div key={m.label} className="activity-column"><strong>{m.count}</strong><span style={{height:Math.max(4,90*m.count/max)+'px'}}/><small>{m.label}</small></div>)}</div>
+
+  </section>;
+
+}
+
