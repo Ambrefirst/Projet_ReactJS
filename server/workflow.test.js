@@ -26,7 +26,7 @@ test('validation du formateur et publication du module', () => {
 test('séance, inscription, QCM et évaluation', () => {
   const state = seed();
   const run = (action, body) => executeAction(state, action, body);
-  run('session', {moduleId:'m1',start:'2020-01-01T09:00:00Z',minutes:60,price:100,capacity:1,mode:'online',chapters:[0],elements:[{chapter:0,item:0}]});
+  run('session', {moduleId:'m1',start:new Date(Date.now()-3600000).toISOString(),minutes:120,price:100,capacity:1,mode:'online',chapters:[0],elements:[{chapter:0,item:0}]});
   const session = state.sessions.at(-1);
   const registration = run('enroll', {sessionId:session.id,name:'Test',email:'test@example.test',phone:'123',mode:'online'});
   run('quiz', {sessionId:session.id,questions:[{text:'Question',options:['Oui','Non'],correct:0,points:3}]});
@@ -38,6 +38,7 @@ test('séance, inscription, QCM et évaluation', () => {
   const now = Date.parse(session.start) + 1000;
   const round = startCheck(state, session.id, 't1', now);
   confirmCheck(state, round.id, registration.id, now + 1000);
+  session.end = new Date(Date.now()-1000).toISOString();
   run('rate', {registrationId:registration.id,stars:5,comment:'Bien'});
   assert.equal(state.ratings.at(-1).stars, 5);
 });

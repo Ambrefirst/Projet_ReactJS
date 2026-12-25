@@ -6,6 +6,7 @@ export const duration = module => module.chapters.reduce((sum, chapter) =>
 export function enroll(state, sessionId, person, mode) {
   const session = state.sessions.find(s => s.id === sessionId);
   if (!session || !state.modules.some(m => m.id === session.moduleId && m.status === 'approved')) throw Error('Séance indisponible');
+  if (Date.parse(session.end) <= Date.now()) throw Error('Séance terminée');
   if (!person.name?.trim() || !person.email?.trim() || !person.phone?.trim()) throw Error('Coordonnées requises');
   if (mode !== 'both' && session.mode !== 'both' && mode !== session.mode || !['online','onsite'].includes(mode)) throw Error('Mode invalide');
   const email = person.email.trim().toLowerCase();

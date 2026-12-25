@@ -6,6 +6,8 @@ import { form, field, select, submit, card } from './ui.jsx';
 import { io } from 'socket.io-client';
 import { Presence } from './Presence.jsx';
 import { Dashboard } from './Dashboard.jsx';
+import { Shell } from './Shell.jsx';
+import { Catalog } from './Catalog.jsx';
 
 const total = m => m.chapters.reduce((n,c) => n + c.items.reduce((s,i) => s + Number(i.minutes),0),0);
 const time = n => `${Math.floor(n/60)} h ${String(n%60).padStart(2,'0')}`;
@@ -21,9 +23,7 @@ function App() {
   const page=nav[role].some(([p]) => p===requestedPage) ? requestedPage : nav[role][0][0];
   const [data,setData] = useState(null);
   const [message,setMessage] = useState(''), [error,setError] = useState(''), [trainer,setTrainer] = useState('t1');
-  const [registration,setRegistration] = useState(''), [selected,setSelected] = useState(null);
-  const [query,setQuery] = useState(''), [domain,setDomain] = useState(''), [specialty,setSpecialty] = useState('');
-  const [modeFilter,setModeFilter] = useState(''), [priceFilter,setPriceFilter] = useState(''), [dateFilter,setDateFilter] = useState(''), [trainerFilter,setTrainerFilter] = useState('');
+  const [registration,setRegistration] = useState('');
   const [draft,setDraft] = useState(null), [sessionModule,setSessionModule] = useState(''), [quizSession,setQuizSession] = useState('');
   const [questions,setQuestions] = useState([{text:'',options:['',''],correct:0,points:1}]);
   async function refresh() {
@@ -34,6 +34,7 @@ function App() {
   useEffect(() => {
     refresh().catch(e => setError(e.message));
     const socket=io();
+    socket.on('connect', () => refresh().then(() => setError('')).catch(e => setError(e.message)));
     socket.on('state-changed', () => refresh().catch(e => setError(e.message)));
     return () => socket.disconnect();
   },[]);
@@ -47,8 +48,8 @@ function App() {
       return result;
     } catch(e) { setError(e.message); return null; }
   }
-  function navigate(r,p) { navigateTo('/'+r+'/'+p); setSelected(null); setError(''); setMessage(''); setDraft(null); }
-  useEffect(() => { setSelected(null); setDraft(null); setError(''); setMessage(''); },[location.pathname]);
+  function navigate(r,p) { navigateTo('/'+r+'/'+p); setError(''); setMessage(''); setDraft(null); }
+  useEffect(() => { setDraft(null); setError(''); setMessage(''); },[location.pathname]);
   const roleNames = {public:'Visiteur',admin:'Administrateur',trainer:'Formateur',learner:'Apprenant'};
   const trainerName = id => data?.trainers.find(t => t.id === id)?.name || 'Formateur';
   const moduleName = id => data?.modules.find(m => m.id === id)?.title || 'Module';
@@ -58,13 +59,8 @@ function App() {
   function changeDraft(fn) { setDraft(old => { const copy=structuredClone(old); fn(copy); return copy; }); }
   if (!data) return <main>{error || 'Chargement…'}</main>;
   const modules = data.modules.filter(m => m.trainerId === trainer);
-  const sessionMatches = s => (!modeFilter || s.mode === modeFilter || s.mode === 'both') && (!priceFilter || s.price <= Number(priceFilter)) && (!dateFilter || s.start.slice(0,10) === dateFilter) && (!trainerFilter || data.modules.find(m => m.id === s.moduleId)?.trainerId === trainerFilter);
-  const hasSessionFilter = Boolean(modeFilter || priceFilter || dateFilter || trainerFilter);
-  const publicModules = data.modules.filter(m => m.status === 'approved' && (!domain || m.domain === domain) && (!specialty || m.specialty === specialty) && (m.title+' '+m.domain+' '+m.specialty).toLowerCase().includes(query.toLowerCase()) && (!hasSessionFilter || data.sessions.some(s => s.moduleId===m.id && sessionMatches(s))));
   return <>
-    <header><div className="brand"><span>F</span><div>Forma<small>Centre de formation</small></div></div><div className="role"><label>Vue de démonstration<select value={role} onChange={e => navigate(e.target.value,nav[e.target.value][0][0])}>{Object.entries(roleNames).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></label></div></header>
-    <nav>{nav[role].map(([p,l]) => <button key={p} className={page===p?'active':''} onClick={() => navigate(role,p)}>{l}</button>)}</nav>
-    <main>
+    <Shell role={role} page={page} nav={nav} roleNames={roleNames} navigate={navigate}>
       {error && <p className="alert error">{error}</p>}{message && <p className="alert">{message}</p>}
       {role==='trainer' && <label className="switch">Formateur sélectionné<select value={trainer} onChange={e => {setTrainer(e.target.value);setDraft(null);}}>{data.trainers.map(t => <option key={t.id} value={t.id}>{t.name} · {status[t.status]}</option>)}</select></label>}
       {role==='trainer' && page==='presence' && <>
@@ -72,30 +68,10 @@ function App() {
       </>}
       {role==='learner' && <Presence data={data} role={role} trainer={trainer} registration={registration} action={action}/>}
       {page==='dashboard' && <Dashboard data={data} role={role} trainer={trainer} registration={registration} setRegistration={setRegistration} navigate={navigate}/>}
-      {role === 'public' && <>
-        <section className="hero"><div className="eyebrow">CATALOGUE DES FORMATIONS</div><h1>Apprenez à votre rythme.</h1><p>Découvrez les programmes et inscrivez-vous aux prochaines séances.</p></section>
-        <section className="filters">
-          <label>Recherche<input value={query} onChange={e => setQuery(e.target.value)} placeholder="React, management…"/></label>
-          <label>Domaine<select value={domain} onChange={e => {setDomain(e.target.value);setSpecialty('');}}><option value="">Tous</option>{data.domains.map(d => <option key={d.id}>{d.name}</option>)}</select></label>
-          <label>Sous-domaine<select value={specialty} onChange={e => setSpecialty(e.target.value)}><option value="">Tous</option>{data.domains.filter(d => !domain || d.name===domain).flatMap(d => d.children).map(c => <option key={c}>{c}</option>)}</select></label>
-          <label>Mode<select value={modeFilter} onChange={e => setModeFilter(e.target.value)}><option value="">Tous</option>{Object.entries(modes).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-          <label>Prix maximum (DH)<input type="number" min="0" value={priceFilter} onChange={e => setPriceFilter(e.target.value)}/></label>
-          <label>Date<input type="date" value={dateFilter} onChange={e => setDateFilter(e.target.value)}/></label>
-          <label>Formateur<select value={trainerFilter} onChange={e => setTrainerFilter(e.target.value)}><option value="">Tous</option>{data.trainers.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-        </section>
-        <h2>Formations disponibles</h2><div className="grid">{publicModules.map(m => card(m.id, <>
-          <span className="tag">{m.domain} · {m.specialty}</span><h3>{m.title}</h3><p>{trainerName(m.trainerId)} · {time(total(m))}</p>
-          <button onClick={() => setSelected(selected===m.id?null:m.id)}>Voir le programme</button>
-          {selected===m.id && <div className="detail">{m.chapters.map((c,i) => <div key={i}><strong>{c.title} · {time(c.items.reduce((n,it) => n+Number(it.minutes),0))}</strong><ul>{c.items.map((it,j) => <li key={j}>{it.title} · {it.minutes} min</li>)}</ul></div>)}</div>}
-          {data.sessions.filter(s => s.moduleId===m.id && sessionMatches(s)).map(s => <div className="detail" key={s.id}><strong>{date(s.start)}</strong><p>{modes[s.mode]} · {s.minutes} min · {s.price} DH · {s.capacity-data.registrations.filter(r => r.sessionId===s.id).length} places</p>
-            {(() => {const ratings=data.ratings.filter(r => r.sessionId===s.id);return ratings.length ? <p>Note moyenne · {(ratings.reduce((n,r) => n+r.stars,0)/ratings.length).toFixed(1)} / 5</p> : null;})()}
-            {form(async b => {const r=await action('enroll',{...b,sessionId:s.id}); if(r) setRegistration(data.learners.find(p => p.email===r.email)?.id || r.id);},<>
-              {field('Nom complet','name')}{field('E-mail','email','email')}{field('Téléphone','phone','tel')}
-              {select('Participation','mode',Object.entries(modes).filter(([k]) => k!=='both' && (s.mode==='both' || s.mode===k)))}
-              {submit('S’inscrire')}</>)}
-          </div>)}
-        </>))}</div>{!publicModules.length && <p>Aucun résultat.</p>}
-      </>}
+      {role==='public' && <Catalog data={data} moduleId={location.pathname.split('/')[3]}
+        open={id => navigateTo('/public/catalogue/'+id)} back={() => navigate('public','catalogue')}
+        error={error} message={message} goLearner={() => navigate('learner','learning')}
+        enroll={async body => {const r=await action('enroll',body);if(r) setRegistration(data.learners.find(p => p.email===r.email)?.id || r.id);return r;}}/>}
       {role==='admin' && page==='domains' && <>
         <h1>Domaines de formation</h1>
         {form(b => action('domain',b),<>{field('Nom du domaine','name')}{field('Sous-domaines séparés par des virgules','children')}{submit('Ajouter')}</>)}
@@ -217,8 +193,7 @@ function App() {
           </section>;
         })}
       </>}
-    </main>
-    <footer>Forma · Projet pédagogique · Mode démonstration</footer>
+    </Shell>
   </>;
 }
 createRoot(document.getElementById('root')).render(<BrowserRouter><App/></BrowserRouter>);

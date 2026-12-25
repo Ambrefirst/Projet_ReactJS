@@ -1,9 +1,11 @@
+import { addDemoCatalog } from './demo-catalog.js';
+
 export function seed() {
   const future = new Date(Date.now() + 7 * 86400000);
   const end = new Date(future.getTime() + 180 * 60000);
   const past = new Date(Date.now() - 7 * 86400000);
   const pastEnd = new Date(past.getTime() + 180 * 60000);
-  return {
+  const state = {
     domains: [{ id: 'd1', name: 'Informatique', children: ['Développement web', 'Intelligence artificielle', 'Data Science'] }, { id: 'd2', name: 'Management', children: ['Gestion de projets', 'Marketing digital'] }],
     trainers: [{ id: 't1', name: 'Ahmed Alami', email: 'ahmed@example.test', phone: '0600000000', qualifications: 'Formateur React', specialty: 'Développement web', status: 'approved' }],
     modules: [{ id: 'm1', title: 'Initiation à React.js', domain: 'Informatique', specialty: 'Développement web', trainerId: 't1', status: 'approved', chapters: [
@@ -26,4 +28,5 @@ export function seed() {
     ] }],
     attempts: []
   };
+  return addDemoCatalog(state);
 }
