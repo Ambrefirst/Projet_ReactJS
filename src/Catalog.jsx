@@ -8,11 +8,12 @@ const duration=n => `${Math.floor(n/60)} h ${String(n%60).padStart(2,'0')}`;
 const date=d => new Date(d).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'});
 const modes={both:'Hybride',onsite:'Présentiel',online:'À distance'};
 
-export function Catalog({data,moduleId,open,back,enroll,error,message,goLearner}) {
-  const [query,setQuery]=useState(''), [domain,setDomain]=useState(''), [specialty,setSpecialty]=useState('');
+export function Catalog({data,moduleId,initialDomain='',initialTab='programme',open,back,enroll,error,message,goLearner}) {
+  const [query,setQuery]=useState(''), [domain,setDomain]=useState(initialDomain), [specialty,setSpecialty]=useState('');
   const [mode,setMode]=useState(''), [price,setPrice]=useState(''), [day,setDay]=useState(''), [trainer,setTrainer]=useState('');
   const [filters,setFilters]=useState(false), [tab,setTab]=useState('programme'), [booking,setBooking]=useState(null), [booked,setBooked]=useState(false);
-  useEffect(() => {setTab('programme');setBooking(null);setBooked(false);},[moduleId]);
+  useEffect(() => {setTab(initialTab);setBooking(null);setBooked(false);},[moduleId,initialTab]);
+  useEffect(() => {setDomain(initialDomain);setSpecialty('');},[initialDomain]);
   useEffect(() => {
     if (!booking) return;
     const key=e => {if(e.key==='Escape') setBooking(null);};
@@ -37,6 +38,7 @@ export function Catalog({data,moduleId,open,back,enroll,error,message,goLearner}
       <button className="text-button" onClick={back}><Icon name="back" size={17}/> Retour au catalogue</button>
       <section className="course-heading">
         <div><span className="tag">{selected.domain} · {selected.specialty}</span><h1>{selected.title}</h1>
+          {selected.description && <p>{selected.description}</p>}
           <div className="course-meta"><span><Icon name="user" size={16}/> {trainerName(selected.trainerId)}</span><span><Icon name="clock" size={16}/> {duration(total(selected))}</span></div>
         </div><CourseArt domain={selected.domain} index={data.modules.indexOf(selected)}/>
       </section>
@@ -89,6 +91,7 @@ export function Catalog({data,moduleId,open,back,enroll,error,message,goLearner}
         <div className="course-grid">{modules.map(m => <article className="course-card" key={m.id}>
           <CourseArt domain={m.domain} index={data.modules.indexOf(m)}/>
           <div className="course-body"><span className="tag">{m.specialty}</span><h3>{m.title}</h3>
+            {m.description && <p>{m.description}</p>}
             <p className="course-trainer"><Icon name="user" size={15}/> {trainerName(m.trainerId)}</p>
             <div className="course-bottom"><span><Icon name="clock" size={16}/> {duration(total(m))}</span><button className="round-button" onClick={() => open(m.id)} aria-label={'Voir '+m.title}><Icon name="arrow" size={18}/></button></div>
           </div>

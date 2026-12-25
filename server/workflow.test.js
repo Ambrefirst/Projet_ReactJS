@@ -10,7 +10,7 @@ test('validation du formateur et publication du module', () => {
   const run = (action, body) => executeAction(state, action, body);
   run('trainer', {name:'Test Formateur',email:'trainer@example.test',phone:'123',qualifications:'Formation',specialty:'Développement web'});
   const trainer = state.trainers.at(-1);
-  const module = {trainerId:trainer.id,title:'Module test',domain:'Informatique',specialty:'Développement web',chapters:[{title:'Chapitre',items:[{title:'Introduction',minutes:30}]}]};
+  const module = {trainerId:trainer.id,title:'Module test',description:'Découvrir les bases.',domain:'Informatique',specialty:'Développement web',chapters:[{title:'Chapitre',items:[{title:'Introduction',minutes:30}]}]};
   assert.throws(() => run('module', module), /incomplet/);
   run('trainer-review', {id:trainer.id,approve:true});
   run('module', module);

@@ -79,3 +79,33 @@ fieldset{border:1px solid var(--line);border-radius:10px;margin:12px 0}.check{fl
 .date-tile{width:43px;height:46px;border-radius:10px;background:var(--soft);color:var(--primary-dark);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;flex:none}
 .date-tile strong{font-size:19px}.date-tile small{font-size:11px;text-transform:uppercase}
 @media(min-width:901px){.catalog-hero{padding:28px clamp(28px,3vw,44px);min-height:250px}.hero-art{max-height:215px}.hero-copy h1{font-size:clamp(36px,3.6vw,54px)}}
+.account-button{background:transparent!important;padding:0;display:flex;justify-content:flex-start;text-align:left;gap:10px;min-width:0;color:#fff}
+.account-label{min-width:0}.account-label strong,.account-label small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-avatar{width:39px;height:39px;border-radius:50%;overflow:hidden;background:linear-gradient(145deg,#72609e,#48396c);color:#f4eaff;font-weight:750}
+.side-avatar img{width:100%;height:100%;object-fit:cover}.side-bottom{gap:6px}.signout{background:transparent;color:#cfc5e8;padding:5px;font-size:19px}
+.top-account{font-size:13px;padding:8px 12px}.page-heading{margin-bottom:20px}.page-heading h1{margin:5px 0 8px}.page-heading p{margin:0}
+.profile-panel{max-width:680px}.profile-summary{display:flex;align-items:center;gap:13px;margin-bottom:15px}.profile-summary h2,.profile-summary p{margin:0}
+.profile-initial{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--soft);color:var(--primary-dark);font-size:21px;font-weight:750}
+.editor-overlay{position:fixed;inset:0;z-index:12;background:#211a3a80;display:grid;place-items:center;padding:16px}
+.editor-dialog{width:min(760px,100%);max-height:92vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 20px 60px #211a3a40}
+.editor-dialog h2{margin:0 0 16px}.editor-dialog textarea{min-height:82px;resize:vertical}
+.access-page{min-height:100vh;display:grid;grid-template-columns:minmax(300px,.9fr) minmax(400px,1.1fr);background:#f6f4fc}
+.access-story{position:relative;overflow:hidden;background:radial-gradient(ellipse at 75% 55%,#735dc4,transparent 50%),linear-gradient(150deg,#292344,#473579);color:white;display:flex;flex-direction:column;padding:clamp(26px,5vw,70px)}
+.access-brand{background:transparent!important;color:white;justify-content:flex-start;padding:0;font-size:26px;letter-spacing:-.04em}
+.access-story-copy{margin:auto 0 0}.access-story-copy h1{font-size:clamp(38px,5vw,74px);margin:15px 0}.access-story-copy p{color:#ded6fb;max-width:410px}
+.access-story .hero-art{max-height:300px;margin:auto 0;align-self:center}
+.access-content{padding:clamp(20px,4vw,60px);display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.access-form-wrap{width:min(460px,100%);margin:auto; padding:24px 0}.access-form-wrap h1{margin:8px 0}.access-form-wrap>p{margin-bottom:18px}
+.access-roles{display:flex;gap:7px;flex-wrap:wrap;margin:20px 0 12px}.access-roles button{background:white;color:var(--muted);border:1px solid var(--line);font-size:13px;padding:9px 10px}
+.access-roles button.chosen{background:var(--soft);color:var(--primary-dark);border-color:#b6a8f1}
+.access-form{max-width:none;background:white;padding:20px;border-radius:16px}.access-form button[type=submit]{width:100%;margin-top:4px}
+.text-link{background:none!important;color:var(--primary-dark);padding:0;border-radius:0;text-decoration:underline}.access-toggle{font-size:14px}
+.access-note,.demo-hint{font-size:12px;color:var(--muted)}.demo-hint{border-top:1px solid var(--line);padding-top:10px}.demo-hint p{margin:6px 0}
+@media(min-width:561px) and (max-width:1100px){
+  .side-bottom{flex-direction:column}.account-label{display:none}.side-bottom .account-button{justify-content:center}
+}
+@media(max-width:760px){
+  .access-page{grid-template-columns:1fr}.access-story{padding:20px 24px;min-height:150px}.access-story-copy{margin:14px 0 0}
+  .access-story-copy h1{font-size:30px;margin:5px 0}.access-story-copy p,.access-story .hero-art,.access-story-copy .hero-kicker{display:none}
+  .access-content{padding:20px}.access-form-wrap{margin:0 auto}.top-account{align-self:flex-end}
+}

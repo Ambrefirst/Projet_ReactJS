@@ -51,24 +51,27 @@ Le test a été exécuté avec succès sur MariaDB 10.4 dans une instance isolé
 
 ## Parcours de démonstration
 
-Le menu « Vue de démonstration » permet de changer de rôle. Les formateurs et apprenants peuvent modifier leurs coordonnées dans « Mon profil ». Les profils restent sélectionnés dans le menu de démonstration. Il n’existe pas encore de connexion personnelle. Cette application est destinée à une démonstration locale avec des données fictives. Une véritable gestion des identités et des autorisations reste nécessaire avant toute mise en ligne.
+Depuis le catalogue, utiliser « Connexion » ou l’avatar en bas de la barre latérale. La page permet de choisir un espace et de saisir une adresse e-mail. Cet accès local de démonstration sélectionne un profil existant sans authentification réelle. Il est réservé aux données fictives et à une utilisation locale.
 
-1. Visiteur : rechercher React, ouvrir le programme et inscrire un apprenant à la séance proposée.
-2. Formateur : créer un profil dans Profil. Dans la vue administrateur, valider ce profil. Sélectionner ensuite ce formateur et créer un module avec chapitres et éléments.
-3. Administrateur : valider ou refuser le module avec un motif. Un module modifié repasse en attente et disparaît du catalogue public.
-4. Formateur : planifier une séance à partir d’un module validé, puis créer un QCM pour la séance.
-5. Apprenant : sélectionner une inscription et répondre au QCM. La note de séance devient disponible après sa fin.
-6. Formateur : consulter les résultats dans QCM et résultats.
+Les données initiales proposent les adresses suivantes, si elles sont présentes dans le stockage utilisé.
 
-Les nouvelles données de démonstration comprennent une séance future et une séance passée avec Lina Exemple. Dans la vue apprenant, sélectionner Lina pour répondre au QCM et noter la séance. Les fichiers de données existants sont conservés lors des mises à jour du code.
+- Apprenant : lina@example.test
+- Formateur : ahmed@example.test
+- Administrateur : admin@forma.test
 
-La notation exige désormais une présence confirmée. Pour la séance passée de Lina, utiliser « Présences » côté formateur et noter sa présence sur place avant de l’évaluer.
+1. Visiteur : consulter les formations, les domaines et les séances.
+2. Créer un profil apprenant ou formateur depuis la page de connexion. Un nouveau profil formateur doit être validé dans l’espace administrateur.
+3. Formateur : créer un module avec un titre, une description, un domaine et des chapitres.
+4. Administrateur : valider ou refuser le module avec un motif. Un module modifié repasse en attente.
+5. Formateur : planifier une séance à partir d’un module validé, puis créer un QCM.
+6. Apprenant : consulter ses inscriptions, répondre au QCM et évaluer une séance terminée après confirmation de présence.
+7. Formateur : consulter les résultats dans QCM et résultats.
 
 ### Présence en temps réel
 
-Les nouvelles données incluent aussi une séance à distance en cours pendant deux heures après leur création. Dans deux onglets, sélectionner le formateur dans le premier et Lina dans le second. Depuis « Présences », lancer une vérification de 30 secondes. Confirmer dans la vue apprenant. Le suivi affiche les réponses et le taux par apprenant après expiration du délai.
+Pour tester avec deux onglets, ouvrir le profil formateur dans le premier et le profil apprenant dans le second. Depuis Présences, lancer une vérification de 30 secondes pendant une séance à distance en cours. Confirmer dans la vue apprenant. Le suivi affiche les réponses et le taux par apprenant après expiration du délai.
 
-Si la séance de démonstration a expiré, créer une nouvelle séance à distance dont le début se situe dans le passé et la fin dans le futur, puis inscrire un apprenant. Socket.IO transmet les changements aux onglets connectés.
+Si la séance de démonstration a expiré, créer une séance à distance dont le début se situe dans le passé et la fin dans le futur, puis inscrire un apprenant. Socket.IO transmet les changements aux onglets connectés.
 
 ## Organisation
 
@@ -93,7 +96,7 @@ Lancer `npm test` pour les tests métier, puis `npm run build` pour vérifier la
 Priorités restantes
 
 1. Vérifier les autres parcours dans le navigateur et avec MySQL.
-2. Ajouter une connexion personnelle et une gestion réelle des rôles. Les profils actuels sont sélectionnés en mode démonstration.
+2. Prévoir une authentification personnelle et une gestion réelle des rôles avant toute mise en ligne. L’accès actuel est réservé à la démonstration locale.
 3. Normaliser les tables MySQL si une base relationnelle détaillée est attendue.
 4. Séparer les vues de `src/main.jsx` en composants lorsque le projet grandit.
 5. Préparer une vidéo de démonstration de cinq minutes maximum et vérifier les modalités de remise dans l’énoncé.

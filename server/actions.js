@@ -41,10 +41,10 @@ export function executeAction(state, action, b) {
     case 'module': {
       const trainer = state.trainers.find(t => t.id === b.trainerId && t.status === 'approved');
       const domain = state.domains.find(d => d.name === b.domain && d.children.includes(b.specialty));
-      if (!trainer || !domain || !b.title?.trim() || !Array.isArray(b.chapters) || !b.chapters.length ||
+      if (!trainer || !domain || !b.title?.trim() || !b.description?.trim() || !Array.isArray(b.chapters) || !b.chapters.length ||
         b.chapters.some(c => !c.title?.trim() || !c.items?.length || c.items.some(i => !i.title?.trim() || !Number.isFinite(Number(i.minutes)) || Number(i.minutes) <= 0))) throw Error('Module incomplet');
       const existing = state.modules.find(m => m.id === b.id);
-      const module = { id: existing?.id || crypto.randomUUID(), title: b.title.trim(), trainerId: b.trainerId, domain: b.domain, specialty: b.specialty, chapters: b.chapters, status: 'pending', reason: '' };
+      const module = { id: existing?.id || crypto.randomUUID(), title: b.title.trim(), description: String(b.description || '').trim(), trainerId: b.trainerId, domain: b.domain, specialty: b.specialty, chapters: b.chapters, status: 'pending', reason: '' };
       if (existing) Object.assign(existing, module);
       else state.modules.push(module);
       break;

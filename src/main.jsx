@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import './style.css';
 import { form, field, select, submit, card } from './ui.jsx';
 import { io } from 'socket.io-client';
@@ -8,6 +8,9 @@ import { Presence } from './Presence.jsx';
 import { Dashboard } from './Dashboard.jsx';
 import { Shell } from './Shell.jsx';
 import { Catalog } from './Catalog.jsx';
+import { Access } from './Access.jsx';
+import { PublicPages } from './PublicPages.jsx';
+import { CourseArt } from './Artwork.jsx';
 
 const total = m => m.chapters.reduce((n,c) => n + c.items.reduce((s,i) => s + Number(i.minutes),0),0);
 const time = n => `${Math.floor(n/60)} h ${String(n%60).padStart(2,'0')}`;
@@ -15,15 +18,19 @@ const date = d => new Date(d).toLocaleString('fr-FR', { dateStyle:'medium', time
 const status = { approved:'Validé', pending:'En attente', rejected:'Refusé' };
 const modes = { both:'Hybride', onsite:'Présentiel', online:'À distance' };
 const blankChapter = () => ({title:'',items:[{title:'',minutes:30}]});
-const nav = { public:[['catalogue','Catalogue']], admin:[['dashboard','Tableau de bord'],['reviews','Validations'],['domains','Domaines']], trainer:[['dashboard','Tableau de bord'],['profile','Profil'],['modules','Modules'],['sessions','Séances'],['quizzes','QCM et résultats'],['presence','Présences']], learner:[['dashboard','Tableau de bord'],['learning','Mes inscriptions']] };
+const nav = { public:[['catalogue','Formations'],['domaines','Domaines'],['sessions','Prochaines séances']], admin:[['dashboard','Tableau de bord'],['reviews','Validations'],['domains','Domaines']], trainer:[['dashboard','Tableau de bord'],['modules','Mes modules'],['sessions','Séances'],['quizzes','QCM et résultats'],['presence','Présences'],['profile','Mon profil']], learner:[['dashboard','Tableau de bord'],['learning','Mes inscriptions'],['profile','Mon profil']] };
 function App() {
   const location=useLocation(), navigateTo=useNavigate();
   const [,requestedRole,requestedPage]=location.pathname.split('/');
   const role=Object.hasOwn(nav,requestedRole) ? requestedRole : 'public';
   const page=nav[role].some(([p]) => p===requestedPage) ? requestedPage : nav[role][0][0];
   const [data,setData] = useState(null);
-  const [message,setMessage] = useState(''), [error,setError] = useState(''), [trainer,setTrainer] = useState('t1');
-  const [registration,setRegistration] = useState('');
+  const [message,setMessage] = useState(''), [error,setError] = useState('');
+  const [identity,setIdentity] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem('forma-profile') || 'null'); } catch { return null; }
+  });
+  const trainer=identity?.role==='trainer' ? identity.id : '';
+  const registration=identity?.role==='learner' ? identity.id : '';
   const [draft,setDraft] = useState(null), [sessionModule,setSessionModule] = useState(''), [quizSession,setQuizSession] = useState('');
   const [questions,setQuestions] = useState([{text:'',options:['',''],correct:0,points:1}]);
   async function refresh() {
@@ -49,29 +56,46 @@ function App() {
     } catch(e) { setError(e.message); return null; }
   }
   function navigate(r,p) { navigateTo('/'+r+'/'+p); setError(''); setMessage(''); setDraft(null); }
+  function enter(person) {
+    const trainerData=person.role==='trainer' ? data.trainers.find(t => t.id===person.id) : null;
+    const next={...person,photo:trainerData?.photo || ''};
+    sessionStorage.setItem('forma-profile',JSON.stringify(next));setIdentity(next);
+    navigate(person.role,'dashboard');
+  }
+  function signOut() {sessionStorage.removeItem('forma-profile');setIdentity(null);navigate('public','catalogue');}
+  function openAccount() {
+    if (!identity) {navigateTo('/connexion');return;}
+    navigate(identity.role,identity.role==='admin'?'dashboard':'profile');
+  }
   useEffect(() => { setDraft(null); setError(''); setMessage(''); },[location.pathname]);
   const roleNames = {public:'Visiteur',admin:'Administrateur',trainer:'Formateur',learner:'Apprenant'};
   const trainerName = id => data?.trainers.find(t => t.id === id)?.name || 'Formateur';
   const moduleName = id => data?.modules.find(m => m.id === id)?.title || 'Module';
   function newModule(m) {
-    setDraft(m ? structuredClone(m) : {title:'',trainerId:trainer,domain:data.domains[0]?.name || '',specialty:data.domains[0]?.children[0] || '',chapters:[blankChapter()]});
+    setDraft(m ? structuredClone(m) : {title:'',description:'',trainerId:trainer,domain:'',specialty:'',chapters:[blankChapter()]});
   }
   function changeDraft(fn) { setDraft(old => { const copy=structuredClone(old); fn(copy); return copy; }); }
   if (!data) return <main>{error || 'Chargement…'}</main>;
+  if (location.pathname==='/connexion') return <Access data={data} action={action} onAccess={enter} onBack={() => navigate('public','catalogue')}/>;
+  if (role!=='public' && identity?.role!==role) return <Navigate to="/connexion" replace/>;
   const modules = data.modules.filter(m => m.trainerId === trainer);
   return <>
-    <Shell role={role} page={page} nav={nav} roleNames={roleNames} navigate={navigate}>
+    <Shell role={role} page={page} nav={nav} navigate={navigate} identity={identity} openAccess={() => navigateTo('/connexion')} openAccount={openAccount} signOut={signOut}>
       {error && <p className="alert error">{error}</p>}{message && <p className="alert">{message}</p>}
-      {role==='trainer' && <label className="switch">Formateur sélectionné<select value={trainer} onChange={e => {setTrainer(e.target.value);setDraft(null);}}>{data.trainers.map(t => <option key={t.id} value={t.id}>{t.name} · {status[t.status]}</option>)}</select></label>}
       {role==='trainer' && page==='presence' && <>
         <Presence data={data} role={role} trainer={trainer} registration={registration} action={action}/>
       </>}
       {role==='learner' && <Presence data={data} role={role} trainer={trainer} registration={registration} action={action}/>}
-      {page==='dashboard' && <Dashboard data={data} role={role} trainer={trainer} registration={registration} setRegistration={setRegistration} navigate={navigate}/>}
-      {role==='public' && <Catalog data={data} moduleId={location.pathname.split('/')[3]}
+      {page==='dashboard' && <Dashboard data={data} role={role} trainer={trainer} registration={registration} navigate={navigate}/>}
+      {role==='public' && page!=='catalogue' && <PublicPages data={data} page={page}
+        openDomain={name => navigateTo('/public/catalogue?domaine='+encodeURIComponent(name))}
+        openCourse={id => navigateTo('/public/catalogue/'+id+'?onglet=seances')}/>}
+      {role==='public' && page==='catalogue' && <Catalog data={data} moduleId={location.pathname.split('/')[3]}
+        initialDomain={new URLSearchParams(location.search).get('domaine') || ''}
+        initialTab={new URLSearchParams(location.search).get('onglet')==='seances'?'sessions':'programme'}
         open={id => navigateTo('/public/catalogue/'+id)} back={() => navigate('public','catalogue')}
-        error={error} message={message} goLearner={() => navigate('learner','learning')}
-        enroll={async body => {const r=await action('enroll',body);if(r) setRegistration(data.learners.find(p => p.email===r.email)?.id || r.id);return r;}}/>}
+        error={error} message={message} goLearner={() => identity?.role==='learner'?navigate('learner','learning'):navigateTo('/connexion')}
+        enroll={body => action('enroll',body)}/>}
       {role==='admin' && page==='domains' && <>
         <h1>Domaines de formation</h1>
         {form(b => action('domain',b),<>{field('Nom du domaine','name')}{field('Sous-domaines séparés par des virgules','children')}{submit('Ajouter')}</>)}
@@ -86,28 +110,30 @@ function App() {
           {m.status==='pending' && <><button onClick={() => action('module-review',{id:m.id,approve:true})}>Valider</button>{form(b => action('module-review',{id:m.id,approve:false,reason:b.reason}),<>{field('Motif du refus','reason')}{submit('Refuser')}</>)}</>}</>))}</div>
       </>}
       {role==='trainer' && <>
-        {page==='profile' && <><h1>Espace formateur</h1><p>Créer un profil pour le soumettre à l’administrateur.</p>
-          {data.trainers.filter(t => t.id===trainer).map(t => <section className="panel" key={t.id}>
-            <h2>Mon profil</h2><p>{t.email} · {status[t.status]}</p>
+        {page==='profile' && <><div className="page-heading"><div className="section-kicker">ESPACE FORMATEUR</div><h1>Mon profil</h1><p>Gérez vos coordonnées personnelles.</p></div>
+          {data.trainers.filter(t => t.id===trainer).map(t => <section className="panel profile-panel" key={t.id}>
+            <div className="profile-summary"><span className="profile-initial">{t.name[0]}</span><div><h2>{t.name}</h2><p>{t.email} · {status[t.status]}</p></div></div>
             {form(b => action('profile-update',{...b,kind:'trainer',id:t.id}),<>
               {field('Nom et prénom','name','text',t.name)}{field('Téléphone','phone','tel',t.phone)}{submit('Enregistrer mon profil')}
             </>)}
           </section>)}
-          <h2>Créer un autre profil</h2>
-          {form(async (b,el) => {
-            const file=el.elements.photo.files[0];
-            if (file && file.size>500000) {setError('Photo limitée à 500 Ko');return;}
-            if(file) b.photo=await new Promise(resolve => {const reader=new FileReader();reader.onload=() => resolve(reader.result);reader.readAsDataURL(file);});
-            else delete b.photo;
-            const r=await action('trainer',b); if(r) el.reset();
-          },<>{field('Nom et prénom','name')}{field('E-mail','email','email')}{field('Téléphone','phone','tel')}{field('Qualifications et expérience','qualifications')}{field('Spécialité','specialty')}<label>Photo (facultative, 500 Ko max)<input type="file" name="photo" accept="image/*"/></label>{submit('Soumettre le profil')}</>)}</>}
-        {page==='modules' && <><h1>Modules pédagogiques</h1>
-          <button onClick={() => newModule()}>Créer un module</button>
-          <div className="grid">{modules.map(m => card(m.id,<><h3>{m.title}</h3><p>{status[m.status]} · {time(total(m))}</p>{m.reason && <p>{m.reason}</p>}<button onClick={() => newModule(m)}>Modifier</button></>))}</div>
-          {draft && <section className="panel"><h2>Éditeur de module</h2>
+        </>}
+        {page==='modules' && <><div className="section-heading page-heading"><div><div className="section-kicker">PÉDAGOGIE</div><h1>Mes modules</h1><p>Présentez et structurez vos programmes.</p></div>
+          <button disabled={!data.trainers.some(t => t.id===trainer && t.status==='approved')} onClick={() => newModule()}>Créer un module</button></div>
+          {!data.trainers.some(t => t.id===trainer && t.status==='approved') && <p className="alert">Votre profil doit être validé avant de proposer un module.</p>}
+          <div className="course-grid">{modules.map((m,i) => <article className="course-card" key={m.id}>
+            <CourseArt domain={m.domain} index={i}/><div className="course-body">
+              <span className="tag">{status[m.status]}</span><h3>{m.title}</h3>
+              <p>{m.description || 'Au programme : ' + m.chapters.map(c => c.title).join(' · ')}</p>
+              <div className="course-bottom"><span>{m.chapters.length} chapitre(s) · {time(total(m))}</span><button className="secondary" onClick={() => newModule(m)}>Modifier</button></div>
+              {m.reason && <p>{m.reason}</p>}
+            </div></article>)}</div>
+          {draft && <div className="editor-overlay"><section className="editor-dialog" role="dialog" aria-modal="true" aria-label="Éditeur de module"><h2>Éditeur de module</h2>
+            {error && <p className="alert error">{error}</p>}
             <label>Titre<input value={draft.title} onChange={e => changeDraft(d => d.title=e.target.value)}/></label>
-            <label>Domaine<select value={draft.domain} onChange={e => changeDraft(d => {d.domain=e.target.value;d.specialty=data.domains.find(x => x.name===d.domain)?.children[0] || '';})}>{data.domains.map(d => <option key={d.id}>{d.name}</option>)}</select></label>
-            <label>Sous-domaine<select value={draft.specialty} onChange={e => changeDraft(d => d.specialty=e.target.value)}>{(data.domains.find(d => d.name===draft.domain)?.children || []).map(c => <option key={c}>{c}</option>)}</select></label>
+            <label>Description du module<textarea value={draft.description || ''} placeholder="Décrivez ce que les apprenants vont acquérir…" onChange={e => changeDraft(d => d.description=e.target.value)}/></label>
+            <label>Domaine<select value={draft.domain} onChange={e => changeDraft(d => {d.domain=e.target.value;d.specialty='';})}><option value="">Choisir un domaine</option>{data.domains.map(d => <option key={d.id}>{d.name}</option>)}</select></label>
+            <label>Sous-domaine<select value={draft.specialty} onChange={e => changeDraft(d => d.specialty=e.target.value)}><option value="">Choisir un sous-domaine</option>{(data.domains.find(d => d.name===draft.domain)?.children || []).map(c => <option key={c}>{c}</option>)}</select></label>
             {draft.chapters.map((c,i) => <div className="detail" key={i}>
               <label>Chapitre {i+1}<input value={c.title} onChange={e => changeDraft(d => d.chapters[i].title=e.target.value)}/></label>
               {c.items.map((it,j) => <div className="row" key={j}>
@@ -122,7 +148,7 @@ function App() {
               <button className="secondary" onClick={() => changeDraft(d => d.chapters.push(blankChapter()))}>Ajouter un chapitre</button>
               <button onClick={async () => {if(await action('module',{...draft,trainerId:trainer})) setDraft(null);}}>Soumettre à validation</button>
               <button className="secondary" onClick={() => setDraft(null)}>Annuler</button>
-            </div></section>}
+            </div></section></div>}
         </>}
         {page==='sessions' && <><h1>Planifier une séance</h1>
             {form(b => {
@@ -154,22 +180,17 @@ function App() {
           <h2>Résultats</h2>{data.attempts.filter(a => data.quizzes.some(q => q.id===a.quizId && data.sessions.some(s => s.id===q.sessionId && modules.some(m => m.id===s.moduleId)))).map(a => <p key={a.id}>{data.registrations.find(r => r.id===a.registrationId)?.name} · {a.score}/{a.max}</p>)}
         </>}
       </>}
-      {role==='learner' && <>
-        <h1>Mes inscriptions</h1><p>Sélectionnez une inscription pour explorer le parcours apprenant.</p>
-        <label>Profil apprenant<select value={registration} onChange={e => setRegistration(e.target.value)}><option value="">Choisir</option>
-          {data.learners.map(r => <option key={r.id} value={r.id}>{r.name} · {r.email}</option>)}
-        </select></label>
-        {data.learners.filter(r => r.id===registration).map(r => <section className="panel" key={'profile-'+r.id}>
-          <h2>Mon profil</h2><p>{r.email}</p>
+      {role==='learner' && page==='profile' && <>
+        <div className="page-heading"><div className="section-kicker">ESPACE APPRENANT</div><h1>Mon profil</h1><p>Gérez vos coordonnées personnelles.</p></div>
+        {data.learners.filter(r => r.id===registration).map(r => <section className="panel profile-panel" key={r.id}>
+          <div className="profile-summary"><span className="profile-initial">{r.name[0]}</span><div><h2>{r.name}</h2><p>{r.email}</p></div></div>
           {form(b => action('profile-update',{...b,kind:'learner',id:r.id}),<>
             {field('Nom complet','name','text',r.name)}{field('Téléphone','phone','tel',r.phone)}{submit('Enregistrer mon profil')}
           </>)}
         </section>)}
-        <details className="panel"><summary>Créer un profil apprenant</summary>
-          {form(async (b,el) => {const p=await action('learner-create',b);if(p){setRegistration(p.id);el.reset();}},<>
-            {field('Nom complet','name')}{field('E-mail','email','email')}{field('Téléphone','phone','tel')}{submit('Créer mon profil')}
-          </>)}
-        </details>
+      </>}
+      {role==='learner' && page==='learning' && <>
+        <div className="page-heading"><div className="section-kicker">ESPACE APPRENANT</div><h1>Mes inscriptions</h1><p>Retrouvez les programmes de vos séances.</p></div>
         {data.registrations.filter(r => r.email===data.learners.find(x => x.id===registration)?.email).map(r => {
           const s=data.sessions.find(x => x.id===r.sessionId);
           if (!s) return null;

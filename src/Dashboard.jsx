@@ -1,7 +1,7 @@
 import React from 'react';
 import { Icon } from './Icons.jsx';
 
-export function Dashboard({data,role,trainer,registration,setRegistration,navigate}) {
+export function Dashboard({data,role,trainer,registration,navigate}) {
   const modules=data.modules.filter(m => m.trainerId===trainer);
   const sessions=data.sessions.filter(s => modules.some(m => m.id===s.moduleId));
   const registrations=data.registrations.filter(r => sessions.some(s => s.id===r.sessionId));
@@ -48,7 +48,6 @@ export function Dashboard({data,role,trainer,registration,setRegistration,naviga
       <section className="dashboard-panel"><h2>Historique des séances</h2>{sessions.filter(s => Date.parse(s.end)<=Date.now()).map(sessionRow)}</section>
     </>}
     {role==='learner' && <>
-      <label>Profil de démonstration<select value={registration} onChange={e => setRegistration(e.target.value)}><option value="">Choisir un profil</option>{data.learners.map(r => <option key={r.id} value={r.id}>{r.name} · {r.email}</option>)}</select></label>
       <div className="metrics">
         {metric('Mes inscriptions',ownRegistrations.length,'learning')}
         {metric('Mes résultats QCM',data.attempts.filter(a => ownRegistrations.some(r => r.id===a.registrationId)).length,'learning')}
