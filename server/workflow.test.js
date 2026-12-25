@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { seed } from './seed.js';
+import { executeAction } from './actions.js';
+
+test('validation du formateur et publication du module', () => {
+  const state = seed();
+  const run = (action, body) => executeAction(state, action, body);
+  run('trainer', {name:'Test Formateur',email:'trainer@example.test',phone:'123',qualifications:'Formation',specialty:'Développement web'});
+  const trainer = state.trainers.at(-1);
+  const module = {trainerId:trainer.id,title:'Module test',domain:'Informatique',specialty:'Développement web',chapters:[{title:'Chapitre',items:[{title:'Introduction',minutes:30}]}]};
+  assert.throws(() => run('module', module), /incomplet/);
+  run('trainer-review', {id:trainer.id,approve:true});
+  run('module', module);
+  const created = state.modules.at(-1);
+  assert.equal(created.status, 'pending');
+  assert.throws(() => run('module-review', {id:created.id,approve:false}), /Motif/);
+  run('module-review', {id:created.id,approve:true});
+  assert.equal(created.status, 'approved');
+  run('module', {...created,title:'Version modifiée'});
+  assert.equal(created.status, 'pending');
+});
+
+test('séance, inscription, QCM et évaluation', () => {
+  const state = seed();
+  const run = (action, body) => executeAction(state, action, body);
+  run('session', {moduleId:'m1',start:'2020-01-01T09:00:00Z',minutes:60,price:100,capacity:1,mode:'online',chapters:[0],elements:[{chapter:0,item:0}]});
+  const session = state.sessions.at(-1);
+  const registration = run('enroll', {sessionId:session.id,name:'Test',email:'test@example.test',phone:'123',mode:'online'});
+  run('quiz', {sessionId:session.id,questions:[{text:'Question',options:['Oui','Non'],correct:0,points:3}]});
+  const quiz = state.quizzes.at(-1);
+  const attempt = run('attempt', {quizId:quiz.id,registrationId:registration.id,answers:[0]});
+  assert.equal(attempt.score, 3);
+  assert.throws(() => run('attempt', {quizId:quiz.id,registrationId:registration.id,answers:[0]}), /indisponible/);
+  run('rate', {registrationId:registration.id,stars:5,comment:'Bien'});
+  assert.equal(state.ratings.at(-1).stars, 5);
+});

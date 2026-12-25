@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
+import { form, field, select, submit, card } from './ui.jsx';
 
 const total = m => m.chapters.reduce((n,c) => n + c.items.reduce((s,i) => s + Number(i.minutes),0),0);
 const time = n => `${Math.floor(n/60)} h ${String(n%60).padStart(2,'0')}`;
@@ -35,11 +36,6 @@ function App() {
   function navigate(r,p) { setRole(r); setPage(p); setSelected(null); setError(''); setMessage(''); setDraft(null); }
   const nav = { public:[['catalogue','Catalogue']], admin:[['reviews','Validations'],['domains','Domaines']], trainer:[['profile','Profil'],['modules','Modules'],['sessions','Séances'],['quizzes','QCM et résultats']], learner:[['learning','Mes inscriptions']] };
   const roleNames = {public:'Visiteur',admin:'Administrateur',trainer:'Formateur',learner:'Apprenant'};
-  const form = (handler,children) => <form onSubmit={e => {e.preventDefault(); handler(Object.fromEntries(new FormData(e.currentTarget)),e.currentTarget);}}>{children}</form>;
-  const field = (label,name,type='text',value='',extra={}) => <label>{label}<input name={name} type={type} defaultValue={value} required {...extra}/></label>;
-  const select = (label,name,options,value='',onChange) => <label>{label}<select name={name} defaultValue={value} required onChange={onChange}>{options.map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select></label>;
-  const submit = label => <button type="submit">{label}</button>;
-  const card = (key,children) => <article className="card" key={key}>{children}</article>;
   const trainerName = id => data?.trainers.find(t => t.id === id)?.name || 'Formateur';
   const moduleName = id => data?.modules.find(m => m.id === id)?.title || 'Module';
   function newModule(m) {
@@ -48,7 +44,8 @@ function App() {
   function changeDraft(fn) { setDraft(old => { const copy=structuredClone(old); fn(copy); return copy; }); }
   if (!data) return <main>{error || 'Chargement…'}</main>;
   const modules = data.modules.filter(m => m.trainerId === trainer);
-  const publicModules = data.modules.filter(m => m.status === 'approved' && (!domain || m.domain === domain) && (!specialty || m.specialty === specialty) && (m.title+' '+m.domain+' '+m.specialty).toLowerCase().includes(query.toLowerCase()));
+  const hasSessionFilter = Boolean(modeFilter || priceFilter || dateFilter || trainerFilter);
+  const publicModules = data.modules.filter(m => m.status === 'approved' && (!domain || m.domain === domain) && (!specialty || m.specialty === specialty) && (m.title+' '+m.domain+' '+m.specialty).toLowerCase().includes(query.toLowerCase()) && (!hasSessionFilter || data.sessions.some(s => s.moduleId===m.id && sessionMatches(s))));
   const sessionMatches = s => (!modeFilter || s.mode === modeFilter || s.mode === 'both') && (!priceFilter || s.price <= Number(priceFilter)) && (!dateFilter || s.start.slice(0,10) === dateFilter) && (!trainerFilter || data.modules.find(m => m.id === s.moduleId)?.trainerId === trainerFilter);
   return <>
     <header><div className="brand"><span>F</span><div>Forma<small>Centre de formation</small></div></div><div className="role"><label>Vue de démonstration<select value={role} onChange={e => navigate(e.target.value,nav[e.target.value][0][0])}>{Object.entries(roleNames).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></label></div></header>
@@ -69,7 +66,7 @@ function App() {
         <h2>Formations disponibles</h2><div className="grid">{publicModules.map(m => card(m.id, <>
           <span className="tag">{m.domain} · {m.specialty}</span><h3>{m.title}</h3><p>{trainerName(m.trainerId)} · {time(total(m))}</p>
           <button onClick={() => setSelected(selected===m.id?null:m.id)}>Voir le programme</button>
-          {selected===m.id && <div className="detail">{m.chapters.map((c,i) => <div key={i}><strong>{c.title}</strong><ul>{c.items.map((it,j) => <li key={j}>{it.title} · {it.minutes} min</li>)}</ul></div>)}</div>}
+          {selected===m.id && <div className="detail">{m.chapters.map((c,i) => <div key={i}><strong>{c.title} · {time(c.items.reduce((n,it) => n+Number(it.minutes),0))}</strong><ul>{c.items.map((it,j) => <li key={j}>{it.title} · {it.minutes} min</li>)}</ul></div>)}</div>}
           {data.sessions.filter(s => s.moduleId===m.id && sessionMatches(s)).map(s => <div className="detail" key={s.id}><strong>{date(s.start)}</strong><p>{modes[s.mode]} · {s.price} DH · {s.capacity-data.registrations.filter(r => r.sessionId===s.id).length} places</p>
             {(() => {const ratings=data.ratings.filter(r => r.sessionId===s.id);return ratings.length ? <p>Note moyenne · {(ratings.reduce((n,r) => n+r.stars,0)/ratings.length).toFixed(1)} / 5</p> : null;})()}
             {form(async b => {const r=await action('enroll',{...b,sessionId:s.id}); if(r) setRegistration(r.id);},<>

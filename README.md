@@ -41,17 +41,20 @@ Le menu « Vue de démonstration » permet de changer de rôle. Il n’existe pa
 5. Apprenant : sélectionner une inscription et répondre au QCM. La note de séance devient disponible après sa fin.
 6. Formateur : consulter les résultats dans QCM et résultats.
 
-La séance initiale est programmée sept jours après la création des données. Pour démontrer la notation immédiatement, créer une séance dont la date est passée et inscrire un apprenant de test.
+Les nouvelles données de démonstration comprennent une séance future et une séance passée avec Lina Exemple. Dans la vue apprenant, sélectionner Lina pour répondre au QCM et noter la séance. Les fichiers de données existants sont conservés lors des mises à jour du code.
 
 ## Organisation
 
 - `src/main.jsx` contient les vues et formulaires React.
+- `src/ui.jsx` regroupe les champs, formulaires et cartes réutilisables.
 - `src/style.css` contient la présentation responsive.
-- `server/index.js` contient les routes de l’API et les actions métier.
+- `server/index.js` contient les routes de l’API.
+- `server/actions.js` contient les actions métier.
 - `server/logic.js` contient les règles de durée, d’inscription, de notation et de score.
 - `server/store.js` gère la persistance locale ou MySQL.
 - `server/seed.js` fournit les données initiales.
 - `server/logic.test.js` contient les tests unitaires.
+- `server/workflow.test.js` vérifie les parcours de validation et de formation.
 
 ## Reprendre le travail
 
