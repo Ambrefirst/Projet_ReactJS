@@ -83,8 +83,9 @@ export function Dashboard({data,role,trainer,registration,navigate}) {
             const quizzes=data.quizzes.filter(q => q.sessionId===r.sessionId);
             const done=quizzes.filter(q => data.attempts.some(a => a.quizId===q.id && a.registrationId===r.id)).length;
             return <div className="detail" key={r.id}><strong>{title(s?.moduleId)}</strong>
+              {s && <p className="progress-session-date">{format(s.start)}</p>}
               <div className="quiz-progress"><span style={{width:(quizzes.length?100*done/quizzes.length:0)+'%'}}/></div>
-              <small>{done} / {quizzes.length} QCM terminés</small></div>;
+              <small>{quizzes.length ? done+" / "+quizzes.length+" QCM terminés" : "Aucun QCM publié pour cette séance"}</small></div>;
           })}
         </section>
         <section className="dashboard-panel"><h2>Historique des séances</h2>

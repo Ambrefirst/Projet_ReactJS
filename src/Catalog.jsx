@@ -28,7 +28,7 @@ export function Catalog({data,moduleId,initialQuery='',initialDomain='',initialT
   const sessionsFor=id => data.sessions.filter(s => s.moduleId===id).sort((a,b) => Date.parse(a.start)-Date.parse(b.start));
   const matches=s => (!mode || s.mode===mode || s.mode==='both') && (!price || s.price<=Number(price)) && (!day || s.start.slice(0,10)===day) && (!trainer || data.modules.find(m => m.id===s.moduleId)?.trainerId===trainer);
   const modules=data.modules.filter(m => m.status==='approved' && (!domain || m.domain===domain) && (!specialty || m.specialty===specialty)
-    && (m.title+' '+m.domain+' '+m.specialty).toLowerCase().includes(query.toLowerCase())
+    && (m.title+' '+m.domain+' '+m.specialty+' '+(m.description || '')).toLowerCase().includes(query.toLowerCase())
     && (!(mode || price || day || trainer) || sessionsFor(m.id).some(matches)))
     .sort((a,b) => sort==='name'?a.title.localeCompare(b.title,'fr'):sort==='price'?(courseFacts(data,a).price ?? Infinity)-(courseFacts(data,b).price ?? Infinity):0);
   const selected=data.modules.find(m => m.id===moduleId && m.status==='approved');
@@ -60,17 +60,17 @@ export function Catalog({data,moduleId,initialQuery='',initialDomain='',initialT
         {!courseFacts(data,selected).count && <p>Aucun avis pour le moment.</p>}</section>}
       {tab==='programme' && <section className="chapter-list">
         {selected.chapters.map((c,i) => <article className="chapter" key={i}>
-          <span className="chapter-number">{String(i+1).padStart(2,'0')}</span><div><h3>{c.title}</h3>
+          <span className="chapter-number">{String(i+1).padStart(2,'0')}</span><div><div className="chapter-heading"><h3>{c.title}</h3><small><Icon name="clock" size={14}/> {duration(c.items.reduce((n,it) => n+Number(it.minutes),0))}</small></div>
             <ul>{c.items.map((it,j) => <li key={j}><span>{it.title}</span><small>{it.minutes} min</small></li>)}</ul></div>
         </article>)}
       </section>}
       {tab==='sessions' && <section className="session-list">
         {sessionsFor(selected.id).map(s => <article className="session-row" key={s.id}>
           <span className="session-icon"><Icon name="calendar"/></span>
-          <div><h3>{date(s.start)}</h3><p>{modes[s.mode]} · {s.minutes} min · {s.price} DH</p>
+          <div><h3>{date(s.start)}</h3><p>{new Date(s.end).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · {modes[s.mode]} · {s.minutes} min · {s.price} DH</p>
             <small>{s.capacity-data.registrations.filter(r => r.sessionId===s.id).length} places disponibles {rating(s.id) && '· '+rating(s.id)}</small></div>
           {Date.parse(s.end)<=Date.now() ? <span className="tag">Terminée</span> :
-            <button onClick={() => {setBooking(s);setBooked(false);}}>S’inscrire à cette séance</button>}
+            <button disabled={data.registrations.filter(r => r.sessionId===s.id).length>=s.capacity} onClick={() => {setBooking(s);setBooked(false);}}>{data.registrations.filter(r => r.sessionId===s.id).length>=s.capacity?'Complet':'S’inscrire à cette séance'}</button>}
         </article>)}
         {!sessionsFor(selected.id).length && <p className="empty">Aucune séance planifiée.</p>}
       </section>}

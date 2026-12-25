@@ -104,3 +104,28 @@ Priorités restantes
 ## Déroulé proposé pour la vidéo
 
 Présenter le catalogue, inscrire un apprenant, montrer la validation d’un module, créer une séance et un QCM, puis présenter le résultat côté apprenant et formateur. Préparer les données avant l’enregistrement.
+
+## Correspondance avec l’énoncé
+
+| Objectif | Éléments du projet |
+|---|---|
+| 1. Domaines et sous-domaines | Gestion depuis l’espace administrateur |
+| 2. Profils formateurs | Création du profil, spécialités, photo et validation administrative |
+| 3. Modules | Éditeur de chapitres et éléments, calcul des durées |
+| 4. Validation | Consultation, validation et refus motivé des contenus |
+| 5. Séances | Planification, horaires, tarif, mode et capacité |
+| 6. Catalogue | Recherche, filtres et programme détaillé |
+| 7. Inscriptions | Formulaire visiteur, contrôle des places et doublons, espace apprenant |
+| 8. QCM | Création des questions, correction et résultats |
+| 9. Avis | Note et commentaire après participation à une séance terminée |
+| 10. Présence | Vérifications en temps réel et historique des réponses |
+
+Les technologies de la section 5 de l’énoncé sont recommandées. Cette version utilise React Router, Express, Socket.IO et un client MySQL. Les composants graphiques sont personnalisés et les appels HTTP utilisent fetch. Ant Design et Axios ne sont pas intégrés.
+
+L’accès aux profils reste une démonstration locale par e-mail. L’énoncé demande un espace personnel et la validation des formateurs, sans préciser de mécanisme de connexion par mot de passe.
+
+### Avant la remise
+
+- Vérifier les parcours des quatre acteurs avec les données de démonstration.
+- Vérifier la persistance sur l’instance MySQL utilisée pour la démonstration.
+- Enregistrer la vidéo de cinq minutes maximum et utiliser le formulaire de remise indiqué dans l’énoncé.

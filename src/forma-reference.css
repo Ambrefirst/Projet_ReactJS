@@ -267,3 +267,8 @@
  .catalog-filters select,.catalog-filters input{min-width:0;width:100%}
  .home-popular .course-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+.chapter-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.chapter-heading h3{margin:0}
+.chapter-heading small{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--muted)}
+.progress-session-date{font-size:13px;color:var(--muted);margin:4px 0 8px}
