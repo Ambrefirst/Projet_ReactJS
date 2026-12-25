@@ -4,6 +4,12 @@ import { createLearner, updateLearner } from './profiles.js';
 
 export function executeAction(state, action, b) {
   switch (action) {
+    case 'contact': {
+      if (!b.name?.trim() || !b.email?.trim() || !b.message?.trim()) throw Error('Tous les champs sont requis');
+      state.contacts ||= [];
+      state.contacts.push({id:crypto.randomUUID(),name:b.name.trim(),email:b.email.trim(),message:b.message.trim(),date:new Date().toISOString()});
+      break;
+    }
     case 'domain': {
       if (!b.name?.trim()) throw Error('Nom requis');
       if (b.id) {
@@ -33,6 +39,9 @@ export function executeAction(state, action, b) {
         if (!trainer) throw Error('Profil inconnu');
         trainer.name = b.name.trim();
         trainer.phone = b.phone.trim();
+        if (typeof b.qualifications==='string') trainer.qualifications=b.qualifications.trim();
+        if (typeof b.specialty==='string') trainer.specialty=b.specialty.trim();
+        if (typeof b.photo==='string' && b.photo.startsWith('data:image/') && b.photo.length<1500000) trainer.photo=b.photo;
       } else if (b.kind === 'learner') {
         updateLearner(state,b.id,b.name.trim(),b.phone.trim());
       } else throw Error('Type de profil inconnu');
@@ -44,7 +53,7 @@ export function executeAction(state, action, b) {
       if (!trainer || !domain || !b.title?.trim() || !b.description?.trim() || !Array.isArray(b.chapters) || !b.chapters.length ||
         b.chapters.some(c => !c.title?.trim() || !c.items?.length || c.items.some(i => !i.title?.trim() || !Number.isFinite(Number(i.minutes)) || Number(i.minutes) <= 0))) throw Error('Module incomplet');
       const existing = state.modules.find(m => m.id === b.id);
-      const module = { id: existing?.id || crypto.randomUUID(), title: b.title.trim(), description: String(b.description || '').trim(), trainerId: b.trainerId, domain: b.domain, specialty: b.specialty, chapters: b.chapters, status: 'pending', reason: '' };
+      const module = { id: existing?.id || crypto.randomUUID(), title: b.title.trim(), description: String(b.description || '').trim(), trainerId: b.trainerId, domain: b.domain, specialty: b.specialty, chapters: b.chapters, image:b.image || existing?.image || '', status: 'pending', reason: '', history:[...(existing?.history || []),{date:new Date().toISOString(),label:existing?'Module modifié':'Module créé'}] };
       if (existing) Object.assign(existing, module);
       else state.modules.push(module);
       break;
@@ -54,6 +63,7 @@ export function executeAction(state, action, b) {
       if (!m || !b.approve && !b.reason?.trim()) throw Error('Motif de refus requis');
       m.status = b.approve ? 'approved' : 'rejected';
       m.reason = b.approve ? '' : b.reason;
+      (m.history ||= []).push({date:new Date().toISOString(),label:b.approve?'Module validé':'Module refusé',reason:m.reason});
       break;
     }
     case 'session': {

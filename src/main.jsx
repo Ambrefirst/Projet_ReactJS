@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import './style.css';
+import './forma-reference.css';
 import { form, field, select, submit, card } from './ui.jsx';
 import { io } from 'socket.io-client';
 import { Presence } from './Presence.jsx';
@@ -11,6 +12,11 @@ import { Catalog } from './Catalog.jsx';
 import { Access } from './Access.jsx';
 import { PublicPages } from './PublicPages.jsx';
 import { CourseArt } from './Artwork.jsx';
+import { Home, PublicInfo } from './Home.jsx';
+import { WorkspaceViews, DomainBreakdown } from './WorkspaceViews.jsx';
+import { ImageField } from './ImageField.jsx';
+import { QuizPlayer } from './QuizPlayer.jsx';
+import { SessionPlanner } from './SessionPlanner.jsx';
 
 const total = m => m.chapters.reduce((n,c) => n + c.items.reduce((s,i) => s + Number(i.minutes),0),0);
 const time = n => `${Math.floor(n/60)} h ${String(n%60).padStart(2,'0')}`;
@@ -18,7 +24,7 @@ const date = d => new Date(d).toLocaleString('fr-FR', { dateStyle:'medium', time
 const status = { approved:'Validé', pending:'En attente', rejected:'Refusé' };
 const modes = { both:'Hybride', onsite:'Présentiel', online:'À distance' };
 const blankChapter = () => ({title:'',items:[{title:'',minutes:30}]});
-const nav = { public:[['catalogue','Formations'],['domaines','Domaines'],['sessions','Prochaines séances']], admin:[['dashboard','Tableau de bord'],['reviews','Validations'],['domains','Domaines']], trainer:[['dashboard','Tableau de bord'],['modules','Mes modules'],['sessions','Séances'],['quizzes','QCM et résultats'],['presence','Présences'],['profile','Mon profil']], learner:[['dashboard','Tableau de bord'],['learning','Mes inscriptions'],['profile','Mon profil']] };
+const nav = { public:[['home','Accueil'],['catalogue','Formations'],['formateurs','Formateurs'],['about','À propos'],['contact','Contact']], admin:[['dashboard','Tableau de bord'],['users','Utilisateurs'],['reviews','Validations'],['domains','Domaines'],['sessions','Séances'],['statistics','Statistiques'],['settings','Paramètres']], trainer:[['dashboard','Tableau de bord'],['profile','Mon profil'],['modules','Mes modules'],['sessions','Mes séances'],['quizzes','Mes évaluations'],['presence','Présences'],['statistics','Mes statistiques'],['notifications','Notifications'],['settings','Paramètres']], learner:[['dashboard','Tableau de bord'],['learning','Mes inscriptions'],['evaluations','Mes évaluations'],['profile','Mon profil']] };
 function App() {
   const location=useLocation(), navigateTo=useNavigate();
   const [,requestedRole,requestedPage]=location.pathname.split('/');
@@ -32,6 +38,8 @@ function App() {
   const trainer=identity?.role==='trainer' ? identity.id : '';
   const registration=identity?.role==='learner' ? identity.id : '';
   const [draft,setDraft] = useState(null), [sessionModule,setSessionModule] = useState(''), [quizSession,setQuizSession] = useState('');
+  const [quiet,setQuiet] = useState(() => localStorage.getItem('forma-reduced-motion')==='true');
+  useEffect(() => {document.documentElement.classList.toggle('reduce-motion',quiet);localStorage.setItem('forma-reduced-motion',String(quiet));},[quiet]);
   const [questions,setQuestions] = useState([{text:'',options:['',''],correct:0,points:1}]);
   async function refresh() {
     const r = await fetch('/api/state');
@@ -80,18 +88,24 @@ function App() {
   if (role!=='public' && identity?.role!==role) return <Navigate to="/connexion" replace/>;
   const modules = data.modules.filter(m => m.trainerId === trainer);
   return <>
-    <Shell role={role} page={page} nav={nav} navigate={navigate} identity={identity} openAccess={() => navigateTo('/connexion')} openAccount={openAccount} signOut={signOut}>
+    <Shell role={role} page={page} nav={nav} navigate={navigate} identity={identity && {...identity, ...(identity.role==='trainer'?data.trainers.find(t => t.id===identity.id):identity.role==='learner'?data.learners.find(t => t.id===identity.id):{})}} openAccess={() => navigateTo('/connexion')} openAccount={openAccount} signOut={signOut}>
       {error && <p className="alert error">{error}</p>}{message && <p className="alert">{message}</p>}
       {role==='trainer' && page==='presence' && <>
         <Presence data={data} role={role} trainer={trainer} registration={registration} action={action}/>
       </>}
       {role==='learner' && <Presence data={data} role={role} trainer={trainer} registration={registration} action={action}/>}
       {page==='dashboard' && <Dashboard data={data} role={role} trainer={trainer} registration={registration} navigate={navigate}/>}
-      {role==='public' && page!=='catalogue' && <PublicPages data={data} page={page}
+      {role==='admin' && page==='dashboard' && <DomainBreakdown data={data}/>}
+      {['admin','trainer','learner'].includes(role) && ['users','sessions','statistics','notifications','evaluations'].includes(page) &&
+        !(role==='trainer' && page==='sessions') && <WorkspaceViews data={data} role={role} page={page} trainer={trainer} registration={registration} navigate={navigate}/>}
+      {page==='settings' && role!=='public' && <section className="panel"><h1>Paramètres</h1><label className="check"><input type="checkbox" checked={quiet} onChange={e => setQuiet(e.target.checked)}/> Réduire les animations</label></section>}
+      {role==='public' && page==='home' && <Home data={data} open={id => navigateTo('/public/catalogue/'+id)} search={q => navigateTo('/public/catalogue?q='+encodeURIComponent(q))} catalog={() => navigate('public','catalogue')}/>}
+      {role==='public' && ['formateurs','about','contact'].includes(page) && <PublicInfo data={data} page={page} action={action} openCatalog={() => navigate('public','catalogue')}/>}
+      {role==='public' && ['domaines','sessions'].includes(page) && <PublicPages data={data} page={page}
         openDomain={name => navigateTo('/public/catalogue?domaine='+encodeURIComponent(name))}
         openCourse={id => navigateTo('/public/catalogue/'+id+'?onglet=seances')}/>}
       {role==='public' && page==='catalogue' && <Catalog data={data} moduleId={location.pathname.split('/')[3]}
-        initialDomain={new URLSearchParams(location.search).get('domaine') || ''}
+        initialQuery={new URLSearchParams(location.search).get('q') || ''} initialDomain={new URLSearchParams(location.search).get('domaine') || ''}
         initialTab={new URLSearchParams(location.search).get('onglet')==='seances'?'sessions':'programme'}
         open={id => navigateTo('/public/catalogue/'+id)} back={() => navigate('public','catalogue')}
         error={error} message={message} goLearner={() => identity?.role==='learner'?navigate('learner','learning'):navigateTo('/connexion')}
@@ -105,16 +119,23 @@ function App() {
         <h1>Validations</h1><h2>Formateurs</h2>
         <div className="grid">{data.trainers.map(t => card(t.id,<><h3>{t.name}</h3><span className="tag">{status[t.status]}</span><p>{t.qualifications} · {t.specialty}</p>
           {t.status==='pending' && <div className="actions"><button onClick={() => action('trainer-review',{id:t.id,approve:true})}>Valider</button><button className="secondary" onClick={() => action('trainer-review',{id:t.id,approve:false})}>Refuser</button></div>}</>))}</div>
-        <h2>Contenus pédagogiques</h2><div className="grid">{data.modules.map(m => card(m.id,<><h3>{m.title}</h3><span className="tag">{status[m.status]}</span><p>{trainerName(m.trainerId)} · {time(total(m))}</p>
+        <h2>Contenus pédagogiques</h2><div className="review-grid">{data.modules.map(m => <article className="course-card" key={m.id}>
+          <CourseArt title={m.title} domain={m.domain} image={m.image}/><div className="course-body"><h3>{m.title}</h3><span className="tag">{status[m.status]}</span><p>{trainerName(m.trainerId)} · {time(total(m))}</p>
           {m.chapters.map((c,i) => <p key={i}><strong>{c.title}</strong> — {c.items.map(x => x.title+' ('+x.minutes+' min)').join(', ')}</p>)}
-          {m.status==='pending' && <><button onClick={() => action('module-review',{id:m.id,approve:true})}>Valider</button>{form(b => action('module-review',{id:m.id,approve:false,reason:b.reason}),<>{field('Motif du refus','reason')}{submit('Refuser')}</>)}</>}</>))}</div>
+          <details className="detail"><summary>Historique des modifications</summary>{(m.history || []).map((h,i) => <p key={i}>{date(h.date)} · {h.label} {h.reason}</p>)}
+            {!m.history?.length && <p>Aucun historique disponible.</p>}</details>
+          {m.status==='pending' && <><button onClick={() => action('module-review',{id:m.id,approve:true})}>Valider</button>{form(b => action('module-review',{id:m.id,approve:false,reason:b.reason}),<>{field('Motif du refus','reason')}{submit('Refuser')}</>)}</>}</div></article>)}</div>
       </>}
       {role==='trainer' && <>
         {page==='profile' && <><div className="page-heading"><div className="section-kicker">ESPACE FORMATEUR</div><h1>Mon profil</h1><p>Gérez vos coordonnées personnelles.</p></div>
           {data.trainers.filter(t => t.id===trainer).map(t => <section className="panel profile-panel" key={t.id}>
             <div className="profile-summary"><span className="profile-initial">{t.name[0]}</span><div><h2>{t.name}</h2><p>{t.email} · {status[t.status]}</p></div></div>
             {form(b => action('profile-update',{...b,kind:'trainer',id:t.id}),<>
-              {field('Nom et prénom','name','text',t.name)}{field('Téléphone','phone','tel',t.phone)}{submit('Enregistrer mon profil')}
+              <ImageField label="Photo de profil" value={t.photo} onChange={photo => action('profile-update',{kind:'trainer',id:t.id,name:t.name,phone:t.phone,photo})}/>
+              {field('Nom et prénom','name','text',t.name)}<label>Adresse e-mail<input value={t.email} readOnly/></label>{field('Téléphone','phone','tel',t.phone)}
+              <label>Qualifications et expériences<textarea name="qualifications" defaultValue={t.qualifications}/></label>
+              <label>Spécialité<select name="specialty" defaultValue={t.specialty}>{data.domains.flatMap(d => d.children).map(s => <option key={s}>{s}</option>)}</select></label>
+              {submit('Enregistrer les modifications')}
             </>)}
           </section>)}
         </>}
@@ -130,11 +151,13 @@ function App() {
             </div></article>)}</div>
           {draft && <div className="editor-overlay"><section className="editor-dialog" role="dialog" aria-modal="true" aria-label="Éditeur de module"><h2>Éditeur de module</h2>
             {error && <p className="alert error">{error}</p>}
+            <ImageField label="Image du module" value={draft.image} onChange={image => changeDraft(d => d.image=image)}/>
             <label>Titre<input value={draft.title} onChange={e => changeDraft(d => d.title=e.target.value)}/></label>
             <label>Description du module<textarea value={draft.description || ''} placeholder="Décrivez ce que les apprenants vont acquérir…" onChange={e => changeDraft(d => d.description=e.target.value)}/></label>
             <label>Domaine<select value={draft.domain} onChange={e => changeDraft(d => {d.domain=e.target.value;d.specialty='';})}><option value="">Choisir un domaine</option>{data.domains.map(d => <option key={d.id}>{d.name}</option>)}</select></label>
             <label>Sous-domaine<select value={draft.specialty} onChange={e => changeDraft(d => d.specialty=e.target.value)}><option value="">Choisir un sous-domaine</option>{(data.domains.find(d => d.name===draft.domain)?.children || []).map(c => <option key={c}>{c}</option>)}</select></label>
             {draft.chapters.map((c,i) => <div className="detail" key={i}>
+              <strong>Durée du chapitre · {time(c.items.reduce((n,it) => n+Number(it.minutes),0))}</strong>
               <label>Chapitre {i+1}<input value={c.title} onChange={e => changeDraft(d => d.chapters[i].title=e.target.value)}/></label>
               {c.items.map((it,j) => <div className="row" key={j}>
                 <label>Élément<input value={it.title} onChange={e => changeDraft(d => d.chapters[i].items[j].title=e.target.value)}/></label>
@@ -150,20 +173,7 @@ function App() {
               <button className="secondary" onClick={() => setDraft(null)}>Annuler</button>
             </div></section></div>}
         </>}
-        {page==='sessions' && <><h1>Planifier une séance</h1>
-            {form(b => {
-              const m=data.modules.find(x => x.id===b.moduleId);
-              const elements=(m?.chapters || []).flatMap((c,i) => c.items.flatMap((_,j) => b['item-'+i+'-'+j] ? [{chapter:i,item:j}] : []));
-              action('session',{...b,elements,chapters:[...new Set(elements.map(x => x.chapter))]});
-            },<>
-            <label>Module validé<select name="moduleId" required value={sessionModule} onChange={e => setSessionModule(e.target.value)}><option value="">Choisir</option>{modules.filter(m => m.status==='approved').map(m => <option key={m.id} value={m.id}>{m.title}</option>)}</select></label>
-            {field('Date et heure','start','datetime-local')}{field('Durée en minutes','minutes','number','180',{min:1})}{field('Tarif (DH)','price','number','250',{min:0})}{field('Places','capacity','number','20',{min:1})}
-            {data.modules.find(m => m.id===sessionModule)?.chapters.map((c,i) => <fieldset key={i}><legend>{c.title}</legend>
-              {c.items.map((it,j) => <label className="check" key={j}><input type="checkbox" name={'item-'+i+'-'+j} defaultChecked/>{it.title} · {it.minutes} min</label>)}
-            </fieldset>)}
-            {select('Mode','mode',Object.entries(modes))}{submit('Créer la séance')}</>)}
-          <h2>Séances du formateur</h2>{data.sessions.filter(s => modules.some(m => m.id===s.moduleId)).map(s => card(s.id,<><h3>{moduleName(s.moduleId)}</h3><p>{date(s.start)} · {s.minutes} min · {modes[s.mode]}</p></>))}
-        </>}
+        {page==='sessions' && <SessionPlanner data={data} modules={modules} action={action}/>}
         {page==='quizzes' && <><h1>QCM et résultats</h1>
           <label>Séance<select value={quizSession} onChange={e => setQuizSession(e.target.value)}><option value="">Choisir</option>
             {data.sessions.filter(s => modules.some(m => m.id===s.moduleId)).map(s => <option key={s.id} value={s.id}>{moduleName(s.moduleId)} · {date(s.start)}</option>)}
@@ -207,9 +217,7 @@ function App() {
             <h3>Évaluations des apprenants</h3><p>Moyenne · {(() => {const a=data.ratings.filter(x => x.sessionId===s.id);return a.length?(a.reduce((n,x) => n+x.stars,0)/a.length).toFixed(1)+' / 5':'Aucune note';})()}</p>
             {data.quizzes.filter(q => q.sessionId===s.id).map(q => {
               const attempt=data.attempts.find(a => a.quizId===q.id && a.registrationId===r.id);
-              return <div className="detail" key={q.id}>{attempt ? <p>Score · {attempt.score}/{attempt.max}</p> : form(b => action('attempt',{quizId:q.id,registrationId:r.id,answers:q.questions.map((_,i) => Number(b['q'+i]))}),<>
-                {q.questions.map((item,i) => <div key={i}><strong>{item.text} · {item.points} pt</strong>{select('Réponse','q'+i,item.options.map((o,j) => [String(j),o]))}</div>)}
-                {submit('Corriger le QCM')}</>)}</div>;
+              return <QuizPlayer key={q.id} quiz={q} registration={r.id} attempt={attempt} action={action}/>;
             })}
           </section>;
         })}

@@ -15,10 +15,11 @@ export function Presence({data, role, trainer, registration, action}) {
   if (role==='learner') {
     const email=data.learners.find(r => r.id===registration)?.email;
     const ids=data.registrations.filter(r => email && r.email===email).map(r => r.id);
-    return rounds.flatMap(r => r.registrationIds.filter(id => ids.includes(id) && !r.responses[id] && Date.parse(r.deadline)>now).map(id =>
-      <section className="panel presence-alert" key={r.id+id}>
-        <h2>Vérification de présence</h2><p>{sessionName(r.sessionId)} · {Math.ceil((Date.parse(r.deadline)-now)/1000)} s restantes</p>
-        <button onClick={() => action('presence-confirm',{roundId:r.id,registrationId:id})}>Je suis présent</button>
+    return rounds.flatMap(r => r.registrationIds.filter(id => ids.includes(id) && Date.parse(r.deadline)>now).map(id =>
+      <section className="panel presence-alert live-panel" key={r.id+id}>
+        <span className="live-badge">● LIVE</span><h2>Vérification de présence</h2><p>{sessionName(r.sessionId)} · {Math.ceil((Date.parse(r.deadline)-now)/1000)} s restantes</p>
+        {r.responses[id] ? <p className="presence-confirmed">Présence confirmée ✓</p> :
+          <button onClick={() => action('presence-confirm',{roundId:r.id,registrationId:id})}>Je suis présent</button>}
       </section>));
   }
   if (role!=='trainer') return null;
@@ -36,7 +37,7 @@ export function Presence({data, role, trainer, registration, action}) {
         {history.map(r => <div className="detail" key={r.id}>
           <strong>Vérification du {new Date(r.started).toLocaleString('fr-FR')}</strong>
           <p>{Object.keys(r.responses).length} présents · {r.registrationIds.length-Object.keys(r.responses).length} sans réponse {Date.parse(r.deadline)>now ? '· en cours' : ''}</p>
-          <p>Présents · {r.registrationIds.filter(id => r.responses[id]).map(name).join(', ') || 'Aucun'}</p>
+          <p>Présents · {r.registrationIds.filter(id => r.responses[id]).map(id => name(id)+' · '+new Date(r.responses[id]).toLocaleTimeString('fr-FR')).join(', ') || 'Aucun'}</p>
           <p>Sans réponse · {r.registrationIds.filter(id => !r.responses[id]).map(name).join(', ') || 'Aucun'}</p>
         </div>)}
         {registrations.map(r => {

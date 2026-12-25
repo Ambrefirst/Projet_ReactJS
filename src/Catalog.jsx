@@ -2,16 +2,20 @@ import React, { useEffect, useState } from 'react';
 import { Icon } from './Icons.jsx';
 import { CourseArt, HeroArt } from './Artwork.jsx';
 import { form, field, select, submit } from './ui.jsx';
+import { CourseCard, courseFacts, durationLabel } from './Home.jsx';
+import { Avatar } from './Artwork.jsx';
 
 const total=m => m.chapters.reduce((n,c) => n+c.items.reduce((s,i) => s+Number(i.minutes),0),0);
 const duration=n => `${Math.floor(n/60)} h ${String(n%60).padStart(2,'0')}`;
 const date=d => new Date(d).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'});
 const modes={both:'Hybride',onsite:'Présentiel',online:'À distance'};
 
-export function Catalog({data,moduleId,initialDomain='',initialTab='programme',open,back,enroll,error,message,goLearner}) {
-  const [query,setQuery]=useState(''), [domain,setDomain]=useState(initialDomain), [specialty,setSpecialty]=useState('');
+export function Catalog({data,moduleId,initialQuery='',initialDomain='',initialTab='programme',open,back,enroll,error,message,goLearner}) {
+  const [query,setQuery]=useState(initialQuery), [domain,setDomain]=useState(initialDomain), [specialty,setSpecialty]=useState('');
   const [mode,setMode]=useState(''), [price,setPrice]=useState(''), [day,setDay]=useState(''), [trainer,setTrainer]=useState('');
   const [filters,setFilters]=useState(false), [tab,setTab]=useState('programme'), [booking,setBooking]=useState(null), [booked,setBooked]=useState(false);
+  const [sort,setSort]=useState('recent');
+  useEffect(() => setQuery(initialQuery),[initialQuery]);
   useEffect(() => {setTab(initialTab);setBooking(null);setBooked(false);},[moduleId,initialTab]);
   useEffect(() => {setDomain(initialDomain);setSpecialty('');},[initialDomain]);
   useEffect(() => {
@@ -25,7 +29,8 @@ export function Catalog({data,moduleId,initialDomain='',initialTab='programme',o
   const matches=s => (!mode || s.mode===mode || s.mode==='both') && (!price || s.price<=Number(price)) && (!day || s.start.slice(0,10)===day) && (!trainer || data.modules.find(m => m.id===s.moduleId)?.trainerId===trainer);
   const modules=data.modules.filter(m => m.status==='approved' && (!domain || m.domain===domain) && (!specialty || m.specialty===specialty)
     && (m.title+' '+m.domain+' '+m.specialty).toLowerCase().includes(query.toLowerCase())
-    && (!(mode || price || day || trainer) || sessionsFor(m.id).some(matches)));
+    && (!(mode || price || day || trainer) || sessionsFor(m.id).some(matches)))
+    .sort((a,b) => sort==='name'?a.title.localeCompare(b.title,'fr'):sort==='price'?(courseFacts(data,a).price ?? Infinity)-(courseFacts(data,b).price ?? Infinity):0);
   const selected=data.modules.find(m => m.id===moduleId && m.status==='approved');
   function reset() {setQuery('');setDomain('');setSpecialty('');setMode('');setPrice('');setDay('');setTrainer('');}
   const rating=id => {
@@ -36,16 +41,23 @@ export function Catalog({data,moduleId,initialDomain='',initialTab='programme',o
   return <>
     {moduleId ? <>
       <button className="text-button" onClick={back}><Icon name="back" size={17}/> Retour au catalogue</button>
-      <section className="course-heading">
+      <section className="detail-hero"><CourseArt title={selected.title} domain={selected.domain} image={selected.image}/></section>
+      <section className="course-heading detail-heading">
         <div><span className="tag">{selected.domain} · {selected.specialty}</span><h1>{selected.title}</h1>
           {selected.description && <p>{selected.description}</p>}
-          <div className="course-meta"><span><Icon name="user" size={16}/> {trainerName(selected.trainerId)}</span><span><Icon name="clock" size={16}/> {duration(total(selected))}</span></div>
-        </div><CourseArt domain={selected.domain} index={data.modules.indexOf(selected)}/>
+          <div className="course-meta"><span><Avatar person={data.trainers.find(t => t.id===selected.trainerId)} size={32}/> {trainerName(selected.trainerId)}</span><span><Icon name="clock" size={16}/> {duration(total(selected))}</span></div>
+        </div><div className="detail-price"><strong>{courseFacts(data,selected).price===null?'Tarif à venir':courseFacts(data,selected).price+' DH'}</strong>
+          <span>★ {courseFacts(data,selected).rating || 'Nouveau'} · {courseFacts(data,selected).count} avis</span>
+          <button onClick={() => setTab('sessions')}>Voir les séances</button></div>
       </section>
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab==='programme'} onClick={() => setTab('programme')}>Programme</button>
-        <button role="tab" aria-selected={tab==='sessions'} onClick={() => setTab('sessions')}>Séances <span>{sessionsFor(selected.id).length}</span></button>
+        <button role="tab" aria-selected={tab==='sessions'} onClick={() => setTab('sessions')}>Informations pratiques</button>
+        <button role="tab" aria-selected={tab==='reviews'} onClick={() => setTab('reviews')}>Avis</button>
       </div>
+      {tab==='reviews' && <section className="panel"><h2>Avis des apprenants</h2>
+        {data.ratings.filter(r => sessionsFor(selected.id).some(s => s.id===r.sessionId)).map(r => <div className="detail" key={r.id}><strong>★ {r.stars}/5</strong><p>{r.comment || 'Sans commentaire'}</p></div>)}
+        {!courseFacts(data,selected).count && <p>Aucun avis pour le moment.</p>}</section>}
       {tab==='programme' && <section className="chapter-list">
         {selected.chapters.map((c,i) => <article className="chapter" key={i}>
           <span className="chapter-number">{String(i+1).padStart(2,'0')}</span><div><h3>{c.title}</h3>
@@ -58,45 +70,33 @@ export function Catalog({data,moduleId,initialDomain='',initialTab='programme',o
           <div><h3>{date(s.start)}</h3><p>{modes[s.mode]} · {s.minutes} min · {s.price} DH</p>
             <small>{s.capacity-data.registrations.filter(r => r.sessionId===s.id).length} places disponibles {rating(s.id) && '· '+rating(s.id)}</small></div>
           {Date.parse(s.end)<=Date.now() ? <span className="tag">Terminée</span> :
-            <button onClick={() => {setBooking(s);setBooked(false);}}>S’inscrire</button>}
+            <button onClick={() => {setBooking(s);setBooked(false);}}>S’inscrire à cette séance</button>}
         </article>)}
         {!sessionsFor(selected.id).length && <p className="empty">Aucune séance planifiée.</p>}
       </section>}
     </> : <>
-      <section className="catalog-hero">
-        <div className="hero-copy"><div className="hero-kicker"><Icon name="spark" size={15}/> CATALOGUE DES FORMATIONS</div>
-          <h1>Apprenez. Progressez.<br/>Réussissez.</h1>
-          <p>Découvrez nos formations en présentiel et à distance, et avancez à votre rythme.</p>
-          <button className="hero-button" onClick={() => document.getElementById('formations')?.scrollIntoView({block:'start'})}>Explorer les formations <Icon name="arrow" size={17}/></button>
-        </div><HeroArt/>
-      </section>
+      <div className="page-heading"><div className="section-kicker">CATALOGUE</div><h1>Nos formations</h1><p>Comparez les programmes et trouvez votre prochaine séance.</p></div>
       <section id="formations" className="catalog-section">
-        <div className="section-heading"><div><div className="section-kicker">EXPLORER</div><h2>Formations disponibles</h2></div><span className="count-pill">{modules.length} formation{modules.length!==1?'s':''}</span></div>
-        <div className="catalog-toolbar">
-          <label className="search-box"><Icon name="search" size={19}/><input aria-label="Rechercher une formation" placeholder="Rechercher une formation…" value={query} onChange={e => setQuery(e.target.value)}/></label>
-          <button className={'filter-button '+(filters?'is-active':'')} onClick={() => setFilters(!filters)} aria-expanded={filters}><Icon name="filter" size={18}/> Filtres</button>
-        </div>
-        <div className="chips" aria-label="Domaines">
-          <button className={!domain?'selected':''} onClick={() => {setDomain('');setSpecialty('');}}>Tous les domaines</button>
-          {data.domains.map(d => <button className={domain===d.name?'selected':''} key={d.id} onClick={() => {setDomain(d.name);setSpecialty('');}}>{d.name}</button>)}
-        </div>
-        {filters && <div className="filter-panel">
+        <div className="catalog-layout">
+        <aside className="catalog-filters"><h2>Filtres</h2>
+          <label>Domaine<select value={domain} onChange={e => {setDomain(e.target.value);setSpecialty('');}}><option value="">Tous les domaines</option>{data.domains.map(d => <option key={d.id}>{d.name}</option>)}</select></label>
           <label>Sous-domaine<select value={specialty} onChange={e => setSpecialty(e.target.value)}><option value="">Tous</option>{data.domains.filter(d => !domain || d.name===domain).flatMap(d => d.children).map(c => <option key={c}>{c}</option>)}</select></label>
-          <label>Mode<select value={mode} onChange={e => setMode(e.target.value)}><option value="">Tous</option>{Object.entries(modes).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-          <label>Prix maximum (DH)<input type="number" min="0" value={price} onChange={e => setPrice(e.target.value)}/></label>
+          <label>Tarif maximum (DH)<input type="number" min="0" value={price} onChange={e => setPrice(e.target.value)}/></label>
           <label>Date<input type="date" value={day} onChange={e => setDay(e.target.value)}/></label>
           <label>Formateur<select value={trainer} onChange={e => setTrainer(e.target.value)}><option value="">Tous</option>{data.trainers.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+          <label>Mode de formation<select value={mode} onChange={e => setMode(e.target.value)}><option value="">Tous</option>{Object.entries(modes).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <button className="secondary" onClick={reset}>Réinitialiser</button>
-        </div>}
-        <div className="course-grid">{modules.map(m => <article className="course-card" key={m.id}>
-          <CourseArt domain={m.domain} index={data.modules.indexOf(m)}/>
-          <div className="course-body"><span className="tag">{m.specialty}</span><h3>{m.title}</h3>
-            {m.description && <p>{m.description}</p>}
-            <p className="course-trainer"><Icon name="user" size={15}/> {trainerName(m.trainerId)}</p>
-            <div className="course-bottom"><span><Icon name="clock" size={16}/> {duration(total(m))}</span><button className="round-button" onClick={() => open(m.id)} aria-label={'Voir '+m.title}><Icon name="arrow" size={18}/></button></div>
-          </div>
-        </article>)}</div>
+        </aside><div className="catalog-results">
+        <div className="section-heading"><h2>{modules.length} formation{modules.length!==1?'s':''}</h2>
+          <select className="sort-select" aria-label="Trier les résultats" value={sort} onChange={e => setSort(e.target.value)}>
+            <option value="recent">Ordre de publication</option><option value="name">Nom A–Z</option><option value="price">Tarif croissant</option>
+          </select></div>
+        <div className="catalog-toolbar">
+          <label className="search-box"><Icon name="search" size={19}/><input aria-label="Rechercher une formation" placeholder="Rechercher une formation…" value={query} onChange={e => setQuery(e.target.value)}/></label>
+        </div>
+        <div className="course-grid">{modules.map((m,i) => <CourseCard key={m.id} data={data} module={m} index={i} open={open}/>)}</div>
         {!modules.length && <div className="empty"><Icon name="search" size={26}/><h3>Aucune formation trouvée</h3><p>Modifiez vos filtres pour élargir la recherche.</p><button className="secondary" onClick={reset}>Réinitialiser</button></div>}
+        </div></div>
       </section>
     </>}
     {booking && <div className="modal-backdrop" onMouseDown={e => {if(e.target===e.currentTarget) setBooking(null);}}>

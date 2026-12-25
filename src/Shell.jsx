@@ -1,15 +1,18 @@
 import React from 'react';
 import { Icon } from './Icons.jsx';
+import { Avatar } from './Artwork.jsx';
 
-const icons={catalogue:'book',dashboard:'grid',reviews:'check',domains:'layers',domaines:'layers',profile:'user',modules:'layers',sessions:'calendar',quizzes:'chart',presence:'activity',learning:'graduation'};
+const icons={home:'grid',catalogue:'book',formateurs:'users',about:'globe',contact:'user',users:'users',statistics:'chart',evaluations:'check',notifications:'activity',settings:'filter',dashboard:'grid',reviews:'check',domains:'layers',domaines:'layers',profile:'user',modules:'layers',sessions:'calendar',quizzes:'chart',presence:'activity',learning:'graduation'};
 export function Shell({role,page,nav,navigate,identity,openAccess,openAccount,signOut,children}) {
   const current=nav[role].find(([p]) => p===page)?.[1] || 'Catalogue';
   return <div className={role==='public'?'app-shell public-shell':'app-shell'}>
     <aside className="sidebar">
-      <button className="logo-lockup" onClick={() => navigate('public','catalogue')} aria-label="Forma, accueil">
+      <button className="logo-lockup" onClick={() => navigate('public','home')} aria-label="Forma, accueil">
         <span className="logo-mark"><Icon name="graduation" size={27}/></span>
-        <span>Forma<small>Centre de formation</small></span>
+        <span>FORMA<small>Centre de Formation Digital</small></span>
       </button>
+      {role!=='public' && identity && <div className="side-person"><Avatar person={identity} size={48}/>
+        <div><strong>{identity.name}</strong><small>{{trainer:'Formateur',admin:'Administrateur',learner:'Apprenant'}[role]}</small></div></div>}
       <div className="side-caption">{role==='public'?'DÉCOUVRIR':'ESPACE PERSONNEL'}</div>
       <nav className="side-nav" aria-label="Navigation principale">
         {nav[role].map(([p,label]) => <button key={p} title={label} aria-label={label} className={page===p?'active':''} onClick={() => navigate(role,p)} aria-current={page===p?'page':undefined}>
@@ -18,7 +21,7 @@ export function Shell({role,page,nav,navigate,identity,openAccess,openAccount,si
       </nav>
       <div className="side-bottom">
         <button className="account-button" onClick={identity?openAccount:openAccess} title={identity?'Mon espace':'Connexion'} aria-label={identity?'Mon espace':'Connexion'}>
-          <span className="side-avatar">{identity?.photo ? <img src={identity.photo} alt=""/> : identity ? identity.name.split(' ').map(x => x[0]).slice(0,2).join('').toUpperCase() : <Icon name="user" size={21}/>}</span>
+          {identity ? <Avatar person={identity} size={39}/> : <span className="side-avatar"><Icon name="user" size={21}/></span>}
           <span className="account-label"><strong>{identity?.name || 'Se connecter'}</strong><small>{identity ? 'Mon espace personnel' : 'Accéder à mon espace'}</small></span>
         </button>
         {identity && <button className="signout" onClick={signOut} title="Quitter le profil" aria-label="Quitter le profil">↪</button>}

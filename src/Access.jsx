@@ -23,16 +23,22 @@ export function Access({data,action,onAccess,onBack}) {
   function changeMode(next) {setMode(next);setError('');setNotice('');if(next==='create' && role==='admin') setRole('learner');}
   return <div className="access-page">
     <section className="access-story">
-      <button className="access-brand" onClick={onBack}><span className="logo-mark">F</span> Forma</button>
+      <button className="access-brand" onClick={onBack}><span className="logo-mark"><Icon name="graduation" size={26}/></span> FORMA</button>
       <div className="access-story-copy"><div className="hero-kicker"><Icon name="spark" size={15}/> CENTRE DE FORMATION</div>
-        <h1>Votre espace<br/>de formation.</h1>
+        <h1>Bienvenue sur Forma.</h1>
         <p>Retrouvez vos programmes, vos séances et votre suivi dans un même espace.</p>
+        <div className="access-benefits"><span><Icon name="book" size={17}/> Accès à vos formations</span>
+          <span><Icon name="chart" size={17}/> Suivi de vos progrès</span><span><Icon name="check" size={17}/> Évaluations et résultats</span></div>
       </div>
       <HeroArt/>
     </section>
     <section className="access-content">
       <button className="text-button" onClick={onBack}><Icon name="back" size={17}/> Retour au catalogue</button>
       <div className="access-form-wrap">
+        <div className="access-tabs" role="tablist">
+          <button role="tab" aria-selected={mode==='access'} onClick={() => changeMode('access')}>Connexion</button>
+          <button role="tab" aria-selected={mode==='create'} onClick={() => changeMode('create')}>Inscription</button>
+        </div>
         <div className="section-kicker">ESPACE PERSONNEL</div>
         <h1>{mode==='access'?'Accéder à mon espace':'Créer mon profil'}</h1>
         <p>{mode==='access'?'Choisissez votre espace et saisissez votre e-mail.':'Renseignez vos coordonnées pour créer un profil.'}</p>

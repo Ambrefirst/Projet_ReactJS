@@ -1,11 +1,15 @@
 import React from 'react';
 import { Icon } from './Icons.jsx';
+import { Avatar, CourseArt } from './Artwork.jsx';
 
 export function Dashboard({data,role,trainer,registration,navigate}) {
   const modules=data.modules.filter(m => m.trainerId===trainer);
   const sessions=data.sessions.filter(s => modules.some(m => m.id===s.moduleId));
   const registrations=data.registrations.filter(r => sessions.some(s => s.id===r.sessionId));
   const own=data.learners.find(r => r.id===registration);
+  const trainerPerson=data.trainers.find(t => t.id===trainer);
+  const attempts=data.attempts.filter(a => data.quizzes.some(q => q.id===a.quizId && sessions.some(s => s.id===q.sessionId)));
+  const success=attempts.length?Math.round(100*attempts.filter(a => a.score/a.max>=0.5).length/attempts.length):0;
   const ownRegistrations=data.registrations.filter(r => own && r.email===own.email);
   const learnerSession=data.sessions.find(s => s.id===ownRegistrations[0]?.sessionId);
   const title=id => data.modules.find(m => m.id===id)?.title || 'Module';
@@ -16,20 +20,22 @@ export function Dashboard({data,role,trainer,registration,navigate}) {
     <strong>{value}</strong><span>{label}</span>
   </button>;
   const sessionRow=s => <div className="schedule-row" key={s.id}>
+    <div className="schedule-art"><CourseArt title={title(s.moduleId)} domain={data.modules.find(m => m.id===s.moduleId)?.domain}/></div>
     <span className="date-tile"><strong>{new Date(s.start).getDate()}</strong><small>{new Date(s.start).toLocaleDateString('fr-FR',{month:'short'})}</small></span>
     <div><strong>{title(s.moduleId)}</strong><p>{format(s.start)} · {s.mode==='online'?'À distance':s.mode==='onsite'?'Présentiel':'Hybride'}</p></div>
     <Icon name="calendar" size={18}/>
   </div>;
   return <>
-    <div className="dashboard-heading"><div><div className="section-kicker">ESPACE {role==='admin'?'ADMINISTRATION':role==='trainer'?'FORMATEUR':'APPRENANT'}</div>
+    <div className="dashboard-heading">{role==='trainer' && <Avatar person={trainerPerson} size={58}/>}<div className="dashboard-heading-copy"><div className="section-kicker">ESPACE {role==='admin'?'ADMINISTRATION':role==='trainer'?'FORMATEUR':'APPRENANT'}</div>
       <h1>{role==='trainer' && data.trainers.find(t => t.id===trainer) ? 'Bonjour, '+data.trainers.find(t => t.id===trainer).name.split(' ')[0] : role==='learner' && own ? 'Bonjour, '+own.name.split(' ')[0] : 'Tableau de bord'}</h1>
       <p>Retrouvez vos informations et activités en un coup d’œil.</p></div>
       <span className="dashboard-date"><Icon name="calendar" size={18}/>{new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</span></div>
     {role==='admin' && <>
       <div className="metrics">
-        {metric('Formateurs à valider',data.trainers.filter(t => t.status==='pending').length,'reviews')}
-        {metric('Contenus à valider',data.modules.filter(m => m.status==='pending').length,'reviews')}
-        {metric('Domaines',data.domains.length,'domains')}
+        {metric('Apprenants',data.learners.length,'users')}
+        {metric('Formateurs',data.trainers.length,'reviews')}
+        {metric('Séances',data.sessions.length,'sessions')}
+        {metric('Formations',data.modules.filter(m => m.status==='approved').length,'domains')}
       </div>
       <div className="dashboard-columns"><ActivityChart sessions={data.sessions}/>
       <section className="dashboard-panel"><div className="section-kicker">À TRAITER</div><h2>Validations en attente</h2>
@@ -43,10 +49,14 @@ export function Dashboard({data,role,trainer,registration,navigate}) {
         {metric('Mes modules',modules.length,'modules')}
         {metric('Mes séances',sessions.length,'sessions')}
         {metric('Inscriptions',registrations.length,'presence')}
-        {metric('Résultats QCM',data.attempts.filter(a => data.quizzes.some(q => q.id===a.quizId && sessions.some(s => s.id===q.sessionId))).length,'quizzes')}
+        {metric('Réussite QCM',attempts.length?success+' %':'—','quizzes')}
       </div>
       <section className="dashboard-panel"><div className="section-heading"><h2>Mes prochaines séances</h2><button className="secondary" onClick={() => navigate(role,'sessions')}>Voir les séances <Icon name="arrow" size={16}/></button></div>
       {upcoming.map(sessionRow)}{!upcoming.length && <p>Aucune séance prévue.</p>}</section>
+      <section className="dashboard-panel"><div className="section-heading"><h2>Résultats des QCM</h2><button className="secondary" onClick={() => navigate(role,'quizzes')}>Voir les résultats</button></div>
+        <div className="quiz-progress"><span style={{width:success+'%'}}/></div><p>{attempts.length} tentative(s) · {attempts.length?success+' % de réussite':'Aucun résultat'}</p>
+      </section>
+      <div className="actions"><button onClick={() => navigate(role,'modules')}>Gérer mes modules</button><button className="secondary" onClick={() => navigate(role,'sessions')}>Planifier une séance</button></div>
       <section className="dashboard-panel"><h2>Liste des inscrits</h2>{sessions.map(s => <details className="detail" key={s.id}>
         <summary>{title(s.moduleId)} · {format(s.start)}</summary>
         {registrations.filter(r => r.sessionId===s.id).map(r => <p key={r.id}>{r.name} · {r.mode==='online'?'À distance':'Présentiel'}</p>)}
@@ -60,12 +70,31 @@ export function Dashboard({data,role,trainer,registration,navigate}) {
         {metric('Mes résultats QCM',data.attempts.filter(a => ownRegistrations.some(r => r.id===a.registrationId)).length,'learning')}
         {metric('Mes évaluations',data.ratings.filter(a => ownRegistrations.some(r => r.id===a.registrationId)).length,'learning')}
       </div>
-      {learnerSession && <section className="dashboard-panel"><h2>Mes séances</h2>{data.sessions.filter(s => ownRegistrations.some(r => r.sessionId===s.id)).map(sessionRow)}</section>}
+      {learnerSession && <>
+        <section className="dashboard-panel"><div className="section-heading"><h2>Mes prochaines séances</h2>
+          <button className="secondary" onClick={() => navigate(role,'learning')}>Mes inscriptions</button></div>
+          {data.sessions.filter(s => ownRegistrations.some(r => r.sessionId===s.id) && Date.parse(s.end)>Date.now()).map(sessionRow)}
+          {!data.sessions.some(s => ownRegistrations.some(r => r.sessionId===s.id) && Date.parse(s.end)>Date.now()) && <p>Aucune séance à venir.</p>}
+        </section>
+        <section className="dashboard-panel"><h2>Progression des évaluations</h2>
+          {ownRegistrations.map(r => {
+            const s=data.sessions.find(x => x.id===r.sessionId);
+            const quizzes=data.quizzes.filter(q => q.sessionId===r.sessionId);
+            const done=quizzes.filter(q => data.attempts.some(a => a.quizId===q.id && a.registrationId===r.id)).length;
+            return <div className="detail" key={r.id}><strong>{title(s?.moduleId)}</strong>
+              <div className="quiz-progress"><span style={{width:(quizzes.length?100*done/quizzes.length:0)+'%'}}/></div>
+              <small>{done} / {quizzes.length} QCM terminés</small></div>;
+          })}
+        </section>
+        <section className="dashboard-panel"><h2>Historique des séances</h2>
+          {data.sessions.filter(s => ownRegistrations.some(r => r.sessionId===s.id) && Date.parse(s.end)<=Date.now()).map(sessionRow)}
+        </section>
+      </>}
     </>}
   </>;
 }
 
-function ActivityChart({sessions}) {
+export function ActivityChart({sessions}) {
 
   const months=Array.from({length:6},(_,i) => {
 
