@@ -7,6 +7,26 @@
 .public-shell .side-nav button{white-space:nowrap}
 .public-shell .logo-lockup small{font-size:10px}
 .public-shell .side-nav button svg{display:none}
+@media(min-width:901px) and (max-width:1100px){
+  .public-shell .logo-lockup>span:nth-child(2),.public-shell .side-nav button span{display:block}
+  .public-shell .side-bottom .account-label{display:block}
+  .public-shell .side-bottom{flex-direction:row}
+  .public-shell .side-nav button{padding:8px 9px}
+  .public-shell .sidebar{gap:12px}
+}
+@media(max-width:900px){
+  .public-shell .sidebar{height:auto;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;background:#fff;color:var(--ink)}
+  .public-shell .logo-lockup{color:var(--ink);padding:0}
+  .public-shell .logo-lockup>span:nth-child(2){display:block}
+  .public-shell .logo-lockup small{color:var(--muted)}
+  .public-shell .side-nav{order:3;flex-basis:100%;display:flex;flex-direction:row;overflow-x:auto;margin:0}
+  .public-shell .side-nav button{width:auto;white-space:nowrap;color:var(--muted)}
+  .public-shell .side-nav button span{display:block}
+  .public-shell .side-nav button.active{color:var(--primary-dark);background:var(--soft)}
+  .public-shell .side-bottom{display:flex;margin:0 0 0 auto;padding:0;border:0}
+  .public-shell .account-button{color:var(--ink)}
+  .public-shell .topbar{display:none}
+}
 .home-hero{position:relative;overflow:hidden;isolation:isolate;min-height:350px;border-radius:22px;background:linear-gradient(115deg,#101a4b 10%,#172b65 60%,#3739d9);color:#fff;display:flex;align-items:center}
 .home-photo{position:absolute;inset:0 0 0 49%;z-index:-1;background-color:#273974;background-image:linear-gradient(90deg,#192a64 0%,#192a64a0 24%,transparent 55%),url('/images/hero-portrait.jpg');background-size:100% 100%,auto 125%;background-repeat:no-repeat;background-position:center,right 25%;filter:saturate(.82)}
 .home-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#101a4b35,transparent 55%)}
