@@ -5,12 +5,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { read, update } from './store.js';
 import { executeAction } from './actions.js';
+import { learnerProfiles } from './profiles.js';
 
 const app = express();
 const server = createServer(app);
 const io = new Server(server);
 app.use(express.json({ limit: '2mb' }));
-app.get('/api/state', async (_req, res) => res.json(await read()));
+app.get('/api/state', async (_req, res) => {
+  const state=await read();
+  res.json({...state,learners:learnerProfiles(state)});
+});
 app.post('/api/actions/:action', async (req, res) => {
   try {
     const result = await update(state => {

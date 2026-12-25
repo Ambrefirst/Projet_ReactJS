@@ -1,3 +1,5 @@
+import { learnerProfiles } from './profiles.js';
+
 export const duration = module => module.chapters.reduce((sum, chapter) =>
   sum + chapter.items.reduce((n, item) => n + Number(item.minutes), 0), 0);
 
@@ -10,7 +12,8 @@ export function enroll(state, sessionId, person, mode) {
   const registrations = state.registrations.filter(r => r.sessionId === sessionId);
   if (registrations.some(r => r.email === email)) throw Error('Inscription déjà existante');
   if (registrations.length >= session.capacity) throw Error('Séance complète');
-  const registration = { id: crypto.randomUUID(), sessionId, name: person.name.trim(), email, phone: person.phone, mode };
+  const profile = learnerProfiles(state).find(p => p.email===email);
+  const registration = { id: crypto.randomUUID(), sessionId, name: profile?.name || person.name.trim(), email, phone: profile?.phone || person.phone, mode };
   state.registrations.push(registration);
   return registration;
 }

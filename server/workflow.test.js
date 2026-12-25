@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { seed } from './seed.js';
 import { executeAction } from './actions.js';
 import { startCheck, confirmCheck } from './attendance.js';
+import { learnerProfiles } from './profiles.js';
 
 test('validation du formateur et publication du module', () => {
   const state = seed();
@@ -39,4 +40,18 @@ test('séance, inscription, QCM et évaluation', () => {
   confirmCheck(state, round.id, registration.id, now + 1000);
   run('rate', {registrationId:registration.id,stars:5,comment:'Bien'});
   assert.equal(state.ratings.at(-1).stars, 5);
+});
+
+test('mise à jour des coordonnées personnelles', () => {
+  const state=seed();
+  executeAction(state,'profile-update',{kind:'learner',id:'r0',name:'Lina Modifiée',phone:'123'});
+  assert.equal(state.registrations.find(r => r.id==='r-live').name,'Lina Modifiée');
+  executeAction(state,'profile-update',{kind:'trainer',id:'t1',name:'Ahmed Modifié',phone:'456'});
+  assert.equal(state.trainers[0].phone,'456');
+});
+test('création d’un profil apprenant', () => {
+  const state=seed();
+  const profile=executeAction(state,'learner-create',{name:'Sam',email:'sam@example.test',phone:'123'});
+  assert.ok(learnerProfiles(state).some(p => p.id===profile.id));
+  assert.throws(() => executeAction(state,'learner-create',{name:'Sam',email:'SAM@example.test',phone:'123'}), /existant/);
 });

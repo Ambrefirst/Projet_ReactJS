@@ -32,9 +32,26 @@ npm run dev
 
 Le serveur crée une table `app_state` contenant un document JSON. Les modifications sont enregistrées dans une transaction. Ce choix simplifie la reprise du projet. Une évolution possible consiste à normaliser les tables et leurs relations. Les données locales et MySQL sont indépendantes.
 
+### Test MySQL ou MariaDB
+
+Créer une base de test dédiée dont le nom se termine par `_test`, puis définir ces variables dans le terminal. Le test ajoute une entrée temporaire, la relit et la retire.
+
+```powershell
+$env:DB_TEST_HOST="127.0.0.1"
+$env:DB_TEST_PORT="3306"
+$env:DB_TEST_USER="votre_utilisateur"
+$env:DB_TEST_PASSWORD="votre_mot_de_passe"
+$env:DB_TEST_NAME="centre_formation_test"
+npm run test:mysql
+```
+
+Le test crée la table `app_state` si elle manque. Utiliser une base réservée aux essais.
+
+Le test a été exécuté avec succès sur MariaDB 10.4 dans une instance isolée. Une instance MySQL distincte reste à vérifier.
+
 ## Parcours de démonstration
 
-Le menu « Vue de démonstration » permet de changer de rôle. Il n’existe pas encore de comptes ni de connexion. Cette application est destinée à une démonstration locale avec des données fictives. Une véritable gestion des identités et des autorisations reste nécessaire avant toute mise en ligne.
+Le menu « Vue de démonstration » permet de changer de rôle. Les formateurs et apprenants peuvent modifier leurs coordonnées dans « Mon profil ». Les profils restent sélectionnés dans le menu de démonstration. Il n’existe pas encore de connexion personnelle. Cette application est destinée à une démonstration locale avec des données fictives. Une véritable gestion des identités et des autorisations reste nécessaire avant toute mise en ligne.
 
 1. Visiteur : rechercher React, ouvrir le programme et inscrire un apprenant à la séance proposée.
 2. Formateur : créer un profil dans Profil. Dans la vue administrateur, valider ce profil. Sélectionner ensuite ce formateur et créer un module avec chapitres et éléments.
@@ -76,7 +93,7 @@ Lancer `npm test` pour les tests métier, puis `npm run build` pour vérifier la
 Priorités restantes
 
 1. Vérifier les autres parcours dans le navigateur et avec MySQL.
-2. Ajouter des comptes personnels et une gestion réelle des rôles.
+2. Ajouter une connexion personnelle et une gestion réelle des rôles. Les profils actuels sont sélectionnés en mode démonstration.
 3. Normaliser les tables MySQL si une base relationnelle détaillée est attendue.
 4. Séparer les vues de `src/main.jsx` en composants lorsque le projet grandit.
 5. Préparer une vidéo de démonstration de cinq minutes maximum et vérifier les modalités de remise dans l’énoncé.

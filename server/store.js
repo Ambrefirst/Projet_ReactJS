@@ -56,3 +56,7 @@ export function read() {
     return structuredClone(state);
   });
 }
+export async function close() {
+  await queue;
+  if (pool) await pool.end();
+}

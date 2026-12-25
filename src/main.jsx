@@ -89,7 +89,7 @@ function App() {
           {selected===m.id && <div className="detail">{m.chapters.map((c,i) => <div key={i}><strong>{c.title} · {time(c.items.reduce((n,it) => n+Number(it.minutes),0))}</strong><ul>{c.items.map((it,j) => <li key={j}>{it.title} · {it.minutes} min</li>)}</ul></div>)}</div>}
           {data.sessions.filter(s => s.moduleId===m.id && sessionMatches(s)).map(s => <div className="detail" key={s.id}><strong>{date(s.start)}</strong><p>{modes[s.mode]} · {s.minutes} min · {s.price} DH · {s.capacity-data.registrations.filter(r => r.sessionId===s.id).length} places</p>
             {(() => {const ratings=data.ratings.filter(r => r.sessionId===s.id);return ratings.length ? <p>Note moyenne · {(ratings.reduce((n,r) => n+r.stars,0)/ratings.length).toFixed(1)} / 5</p> : null;})()}
-            {form(async b => {const r=await action('enroll',{...b,sessionId:s.id}); if(r) setRegistration(r.id);},<>
+            {form(async b => {const r=await action('enroll',{...b,sessionId:s.id}); if(r) setRegistration(data.learners.find(p => p.email===r.email)?.id || r.id);},<>
               {field('Nom complet','name')}{field('E-mail','email','email')}{field('Téléphone','phone','tel')}
               {select('Participation','mode',Object.entries(modes).filter(([k]) => k!=='both' && (s.mode==='both' || s.mode===k)))}
               {submit('S’inscrire')}</>)}
@@ -111,6 +111,13 @@ function App() {
       </>}
       {role==='trainer' && <>
         {page==='profile' && <><h1>Espace formateur</h1><p>Créer un profil pour le soumettre à l’administrateur.</p>
+          {data.trainers.filter(t => t.id===trainer).map(t => <section className="panel" key={t.id}>
+            <h2>Mon profil</h2><p>{t.email} · {status[t.status]}</p>
+            {form(b => action('profile-update',{...b,kind:'trainer',id:t.id}),<>
+              {field('Nom et prénom','name','text',t.name)}{field('Téléphone','phone','tel',t.phone)}{submit('Enregistrer mon profil')}
+            </>)}
+          </section>)}
+          <h2>Créer un autre profil</h2>
           {form(async (b,el) => {
             const file=el.elements.photo.files[0];
             if (file && file.size>500000) {setError('Photo limitée à 500 Ko');return;}
@@ -173,10 +180,21 @@ function App() {
       </>}
       {role==='learner' && <>
         <h1>Mes inscriptions</h1><p>Sélectionnez une inscription pour explorer le parcours apprenant.</p>
-        <label>Inscription<select value={registration} onChange={e => setRegistration(e.target.value)}><option value="">Choisir</option>
-          {data.registrations.map(r => <option key={r.id} value={r.id}>{r.name} · {moduleName(data.sessions.find(s => s.id===r.sessionId)?.moduleId)}</option>)}
+        <label>Profil apprenant<select value={registration} onChange={e => setRegistration(e.target.value)}><option value="">Choisir</option>
+          {data.learners.map(r => <option key={r.id} value={r.id}>{r.name} · {r.email}</option>)}
         </select></label>
-        {data.registrations.filter(r => r.email===data.registrations.find(x => x.id===registration)?.email).map(r => {
+        {data.learners.filter(r => r.id===registration).map(r => <section className="panel" key={'profile-'+r.id}>
+          <h2>Mon profil</h2><p>{r.email}</p>
+          {form(b => action('profile-update',{...b,kind:'learner',id:r.id}),<>
+            {field('Nom complet','name','text',r.name)}{field('Téléphone','phone','tel',r.phone)}{submit('Enregistrer mon profil')}
+          </>)}
+        </section>)}
+        <details className="panel"><summary>Créer un profil apprenant</summary>
+          {form(async (b,el) => {const p=await action('learner-create',b);if(p){setRegistration(p.id);el.reset();}},<>
+            {field('Nom complet','name')}{field('E-mail','email','email')}{field('Téléphone','phone','tel')}{submit('Créer mon profil')}
+          </>)}
+        </details>
+        {data.registrations.filter(r => r.email===data.learners.find(x => x.id===registration)?.email).map(r => {
           const s=data.sessions.find(x => x.id===r.sessionId);
           if (!s) return null;
           const ended=Date.now()>=Date.parse(s.end);

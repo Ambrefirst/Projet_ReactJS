@@ -13,7 +13,7 @@ export function Presence({data, role, trainer, registration, action}) {
     return data.modules.find(m => m.id===session?.moduleId)?.title || 'Séance';
   };
   if (role==='learner') {
-    const email=data.registrations.find(r => r.id===registration)?.email;
+    const email=data.learners.find(r => r.id===registration)?.email;
     const ids=data.registrations.filter(r => email && r.email===email).map(r => r.id);
     return rounds.flatMap(r => r.registrationIds.filter(id => ids.includes(id) && !r.responses[id] && Date.parse(r.deadline)>now).map(id =>
       <section className="panel presence-alert" key={r.id+id}>

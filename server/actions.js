@@ -1,5 +1,6 @@
 import { enroll, rate, score } from './logic.js';
 import { startCheck, confirmCheck, markOnsite, participated } from './attendance.js';
+import { createLearner, updateLearner } from './profiles.js';
 
 export function executeAction(state, action, b) {
   switch (action) {
@@ -22,6 +23,19 @@ export function executeAction(state, action, b) {
       const t = state.trainers.find(x => x.id === b.id);
       if (!t) throw Error('Formateur inconnu');
       t.status = b.approve ? 'approved' : 'rejected';
+      break;
+    }
+    case 'learner-create': return createLearner(state,b);
+    case 'profile-update': {
+      if (!b.name?.trim() || !b.phone?.trim()) throw Error('Nom et téléphone requis');
+      if (b.kind === 'trainer') {
+        const trainer = state.trainers.find(t => t.id === b.id);
+        if (!trainer) throw Error('Profil inconnu');
+        trainer.name = b.name.trim();
+        trainer.phone = b.phone.trim();
+      } else if (b.kind === 'learner') {
+        updateLearner(state,b.id,b.name.trim(),b.phone.trim());
+      } else throw Error('Type de profil inconnu');
       break;
     }
     case 'module': {

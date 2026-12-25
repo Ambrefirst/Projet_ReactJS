@@ -4,8 +4,9 @@ export function Dashboard({data,role,trainer,registration,setRegistration,naviga
   const modules=data.modules.filter(m => m.trainerId===trainer);
   const sessions=data.sessions.filter(s => modules.some(m => m.id===s.moduleId));
   const registrations=data.registrations.filter(r => sessions.some(s => s.id===r.sessionId));
-  const own=data.registrations.find(r => r.id===registration);
-  const learnerSession=data.sessions.find(s => s.id===own?.sessionId);
+  const own=data.learners.find(r => r.id===registration);
+  const ownRegistrations=data.registrations.filter(r => own && r.email===own.email);
+  const learnerSession=data.sessions.find(s => s.id===ownRegistrations[0]?.sessionId);
   const title=id => data.modules.find(m => m.id===id)?.title || 'Module';
   const format=d => new Date(d).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'});
   const upcoming=sessions.filter(s => Date.parse(s.end)>Date.now()).sort((a,b) => Date.parse(a.start)-Date.parse(b.start));
@@ -37,11 +38,11 @@ export function Dashboard({data,role,trainer,registration,setRegistration,naviga
       <h2>Historique des séances</h2>{sessions.filter(s => Date.parse(s.end)<=Date.now()).map(s => <p key={s.id}>{title(s.moduleId)} · {format(s.start)}</p>)}
     </>}
     {role==='learner' && <>
-      <label>Profil de démonstration<select value={registration} onChange={e => setRegistration(e.target.value)}><option value="">Choisir une inscription</option>{data.registrations.map(r => <option key={r.id} value={r.id}>{r.name} · {r.email}</option>)}</select></label>
+      <label>Profil de démonstration<select value={registration} onChange={e => setRegistration(e.target.value)}><option value="">Choisir un profil</option>{data.learners.map(r => <option key={r.id} value={r.id}>{r.name} · {r.email}</option>)}</select></label>
       <div className="metrics">
-        {metric('Mes inscriptions',data.registrations.filter(r => own && r.email===own.email).length,'learning')}
-        {metric('Mes résultats QCM',data.attempts.filter(a => data.registrations.some(r => own && r.email===own.email && r.id===a.registrationId)).length,'learning')}
-        {metric('Mes évaluations',data.ratings.filter(a => data.registrations.some(r => own && r.email===own.email && r.id===a.registrationId)).length,'learning')}
+        {metric('Mes inscriptions',ownRegistrations.length,'learning')}
+        {metric('Mes résultats QCM',data.attempts.filter(a => ownRegistrations.some(r => r.id===a.registrationId)).length,'learning')}
+        {metric('Mes évaluations',data.ratings.filter(a => ownRegistrations.some(r => r.id===a.registrationId)).length,'learning')}
       </div>
       {learnerSession && <p>{title(learnerSession.moduleId)} · {format(learnerSession.start)}</p>}
     </>}
