@@ -2,6 +2,9 @@
 
 Photos téléchargées depuis le CDN Unsplash. Les portraits accompagnent uniquement les profils fictifs de démonstration.
 
+Le portrait de démonstration d’Ahmed est extrait du visuel de référence fourni par l’utilisateur.
+Le visuel de l’accueil est également extrait de cette référence et agrandi.
+
 - Accueil https://images.unsplash.com/photo-1531123897727-8f129e1688ce
 - React https://images.unsplash.com/photo-1555066931-4365d14bab8c
 - Data Science https://images.unsplash.com/photo-1551288049-bebda4e38f71

@@ -41,6 +41,10 @@ export function HeroArt() {
 
 export function CourseArt({index=0,domain='',title='',image}) {
   const key=(title+' '+domain).toLowerCase();
+  if (!image && key.includes('react')) return <div className="course-art tech-art" aria-hidden="true">
+    <svg viewBox="-55 -55 110 110" className="react-mark"><g fill="none" stroke="currentColor" strokeWidth="3.5">
+      {[0,60,120].map(a => <ellipse key={a} rx="46" ry="17" transform={'rotate('+a+')'}/>)}</g><circle r="6" fill="currentColor"/></svg>
+  </div>;
   const photo=image || (key.includes('react')?'react':key.includes('data')?'data':key.includes('intelligence')?'ai':key.includes('management') || key.includes('projet')?'management':null);
   if (photo) return <div className="course-art photo-art" aria-hidden="true"><img src={photo.startsWith('data:')?photo:'/images/'+photo+'.jpg'} alt=""/></div>;
   const type=domain.toLowerCase().includes('management') ? 'chart' : domain.toLowerCase().includes('design') ? 'spark' : 'code';
@@ -54,6 +58,7 @@ export function CourseArt({index=0,domain='',title='',image}) {
 export function Avatar({person,size=42}) {
   const name=person?.name || '';
   const sample=person?.email?.endsWith('@example.test');
-  const photo=person?.photo || (sample ? '/images/'+(['avatar-other','avatar-woman','avatar-man'][Array.from(name).reduce((n,c)=>n+c.charCodeAt(0),0)%3])+'.jpg' : '');
+  const photo=person?.photo || (sample && name.toLowerCase().includes('ahmed') ? '/images/forma-trainer-reference.png' :
+    sample ? '/images/'+(['avatar-other','avatar-woman','avatar-man'][Array.from(name).reduce((n,c)=>n+c.charCodeAt(0),0)%3])+'.jpg' : '');
   return <span className="person-avatar" style={{width:size,height:size}}>{photo?<img src={photo} alt=""/>:name.split(' ').map(n=>n[0]).slice(0,2).join('').toUpperCase() || <Icon name="user"/>}</span>;
 }

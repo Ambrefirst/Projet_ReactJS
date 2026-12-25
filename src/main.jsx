@@ -12,11 +12,16 @@ import { Catalog } from './Catalog.jsx';
 import { Access } from './Access.jsx';
 import { PublicPages } from './PublicPages.jsx';
 import { CourseArt } from './Artwork.jsx';
+import { Icon } from './Icons.jsx';
 import { Home, PublicInfo } from './Home.jsx';
 import { WorkspaceViews, DomainBreakdown } from './WorkspaceViews.jsx';
 import { ImageField } from './ImageField.jsx';
 import { QuizPlayer } from './QuizPlayer.jsx';
 import { SessionPlanner } from './SessionPlanner.jsx';
+import { TrainerProfile } from './TrainerProfile.jsx';
+import { ContentReview } from './ContentReview.jsx';
+import { ModuleEditor } from './ModuleEditor.jsx';
+import { LiveSession } from './LiveSession.jsx';
 
 const total = m => m.chapters.reduce((n,c) => n + c.items.reduce((s,i) => s + Number(i.minutes),0),0);
 const time = n => `${Math.floor(n/60)} h ${String(n%60).padStart(2,'0')}`;
@@ -24,7 +29,7 @@ const date = d => new Date(d).toLocaleString('fr-FR', { dateStyle:'medium', time
 const status = { approved:'Validé', pending:'En attente', rejected:'Refusé' };
 const modes = { both:'Hybride', onsite:'Présentiel', online:'À distance' };
 const blankChapter = () => ({title:'',items:[{title:'',minutes:30}]});
-const nav = { public:[['home','Accueil'],['catalogue','Formations'],['formateurs','Formateurs'],['about','À propos'],['contact','Contact']], admin:[['dashboard','Tableau de bord'],['users','Utilisateurs'],['reviews','Validations'],['domains','Domaines'],['sessions','Séances'],['statistics','Statistiques'],['settings','Paramètres']], trainer:[['dashboard','Tableau de bord'],['profile','Mon profil'],['modules','Mes modules'],['sessions','Mes séances'],['quizzes','Mes évaluations'],['presence','Présences'],['statistics','Mes statistiques'],['notifications','Notifications'],['settings','Paramètres']], learner:[['dashboard','Tableau de bord'],['learning','Mes inscriptions'],['evaluations','Mes évaluations'],['profile','Mon profil']] };
+const nav = { public:[['home','Accueil'],['catalogue','Formations'],['formateurs','Formateurs'],['about','À propos'],['contact','Contact']], admin:[['dashboard','Tableau de bord'],['users','Utilisateurs'],['trainers','Formateurs'],['reviews','Contenus'],['domains','Domaines'],['sessions','Séances'],['statistics','Statistiques'],['settings','Paramètres']], trainer:[['dashboard','Tableau de bord'],['profile','Mon profil'],['modules','Mes modules'],['sessions','Mes séances'],['quizzes','Mes évaluations'],['presence','Présences'],['statistics','Mes statistiques'],['notifications','Notifications'],['settings','Paramètres']], learner:[['dashboard','Tableau de bord'],['learning','Mes inscriptions'],['evaluations','Mes évaluations'],['profile','Mon profil']] };
 function App() {
   const location=useLocation(), navigateTo=useNavigate();
   const [,requestedRole,requestedPage]=location.pathname.split('/');
@@ -93,9 +98,10 @@ function App() {
       {role==='trainer' && page==='presence' && <>
         <Presence data={data} role={role} trainer={trainer} registration={registration} action={action}/>
       </>}
-      {role==='learner' && <Presence data={data} role={role} trainer={trainer} registration={registration} action={action}/>}
+      {role==='learner' && !new URLSearchParams(location.search).get('live') && <Presence data={data} role={role} trainer={trainer} registration={registration} action={action}/>}
       {page==='dashboard' && <Dashboard data={data} role={role} trainer={trainer} registration={registration} navigate={navigate}/>}
-      {role==='admin' && page==='dashboard' && <DomainBreakdown data={data}/>}
+      {role==='admin' && page==='dashboard' && <div className="admin-dashboard-bottom"><DomainBreakdown data={data}/>
+        <aside className="trainer-quick"><h2>Bienvenue dans votre espace administrateur</h2><button onClick={() => navigate('admin','reviews')}>Voir les contenus <Icon name="arrow" size={16}/></button></aside></div>}
       {['admin','trainer','learner'].includes(role) && ['users','sessions','statistics','notifications','evaluations'].includes(page) &&
         !(role==='trainer' && page==='sessions') && <WorkspaceViews data={data} role={role} page={page} trainer={trainer} registration={registration} navigate={navigate}/>}
       {page==='settings' && role!=='public' && <section className="panel"><h1>Paramètres</h1><label className="check"><input type="checkbox" checked={quiet} onChange={e => setQuiet(e.target.checked)}/> Réduire les animations</label></section>}
@@ -115,31 +121,16 @@ function App() {
         {form(b => action('domain',b),<>{field('Nom du domaine','name')}{field('Sous-domaines séparés par des virgules','children')}{submit('Ajouter')}</>)}
         <div className="grid">{data.domains.map(d => card(d.id,<><h3>{d.name}</h3>{form(b => action('domain',{...b,id:d.id}),<>{field('Sous-domaines','children','text',d.children.join(', '))}{submit('Mettre à jour')}</>)}</>))}</div>
       </>}
-      {role==='admin' && page==='reviews' && <>
-        <h1>Validations</h1><h2>Formateurs</h2>
+      {role==='admin' && page==='reviews' && <ContentReview data={data} action={action}/>}
+      {role==='admin' && page==='trainers' && <>
+        <h1>Formateurs</h1>
         <div className="grid">{data.trainers.map(t => card(t.id,<><h3>{t.name}</h3><span className="tag">{status[t.status]}</span><p>{t.qualifications} · {t.specialty}</p>
           {t.status==='pending' && <div className="actions"><button onClick={() => action('trainer-review',{id:t.id,approve:true})}>Valider</button><button className="secondary" onClick={() => action('trainer-review',{id:t.id,approve:false})}>Refuser</button></div>}</>))}</div>
-        <h2>Contenus pédagogiques</h2><div className="review-grid">{data.modules.map(m => <article className="course-card" key={m.id}>
-          <CourseArt title={m.title} domain={m.domain} image={m.image}/><div className="course-body"><h3>{m.title}</h3><span className="tag">{status[m.status]}</span><p>{trainerName(m.trainerId)} · {time(total(m))}</p>
-          {m.chapters.map((c,i) => <p key={i}><strong>{c.title}</strong> — {c.items.map(x => x.title+' ('+x.minutes+' min)').join(', ')}</p>)}
-          <details className="detail"><summary>Historique des modifications</summary>{(m.history || []).map((h,i) => <p key={i}>{date(h.date)} · {h.label} {h.reason}</p>)}
-            {!m.history?.length && <p>Aucun historique disponible.</p>}</details>
-          {m.status==='pending' && <><button onClick={() => action('module-review',{id:m.id,approve:true})}>Valider</button>{form(b => action('module-review',{id:m.id,approve:false,reason:b.reason}),<>{field('Motif du refus','reason')}{submit('Refuser')}</>)}</>}</div></article>)}</div>
       </>}
       {role==='trainer' && <>
-        {page==='profile' && <><div className="page-heading"><div className="section-kicker">ESPACE FORMATEUR</div><h1>Mon profil</h1><p>Gérez vos coordonnées personnelles.</p></div>
-          {data.trainers.filter(t => t.id===trainer).map(t => <section className="panel profile-panel" key={t.id}>
-            <div className="profile-summary"><span className="profile-initial">{t.name[0]}</span><div><h2>{t.name}</h2><p>{t.email} · {status[t.status]}</p></div></div>
-            {form(b => action('profile-update',{...b,kind:'trainer',id:t.id}),<>
-              <ImageField label="Photo de profil" value={t.photo} onChange={photo => action('profile-update',{kind:'trainer',id:t.id,name:t.name,phone:t.phone,photo})}/>
-              {field('Nom et prénom','name','text',t.name)}<label>Adresse e-mail<input value={t.email} readOnly/></label>{field('Téléphone','phone','tel',t.phone)}
-              <label>Qualifications et expériences<textarea name="qualifications" defaultValue={t.qualifications}/></label>
-              <label>Spécialité<select name="specialty" defaultValue={t.specialty}>{data.domains.flatMap(d => d.children).map(s => <option key={s}>{s}</option>)}</select></label>
-              {submit('Enregistrer les modifications')}
-            </>)}
-          </section>)}
-        </>}
-        {page==='modules' && <><div className="section-heading page-heading"><div><div className="section-kicker">PÉDAGOGIE</div><h1>Mes modules</h1><p>Présentez et structurez vos programmes.</p></div>
+        {page==='profile' && data.trainers.filter(t => t.id===trainer).map(t =>
+          <TrainerProfile key={t.id} trainer={t} domains={data.domains} action={action}/>)}
+        {page==='modules' && <>{!draft && <><div className="section-heading page-heading"><div><div className="section-kicker">PÉDAGOGIE</div><h1>Mes modules</h1><p>Présentez et structurez vos programmes.</p></div>
           <button disabled={!data.trainers.some(t => t.id===trainer && t.status==='approved')} onClick={() => newModule()}>Créer un module</button></div>
           {!data.trainers.some(t => t.id===trainer && t.status==='approved') && <p className="alert">Votre profil doit être validé avant de proposer un module.</p>}
           <div className="course-grid">{modules.map((m,i) => <article className="course-card" key={m.id}>
@@ -148,30 +139,9 @@ function App() {
               <p>{m.description || 'Au programme : ' + m.chapters.map(c => c.title).join(' · ')}</p>
               <div className="course-bottom"><span>{m.chapters.length} chapitre(s) · {time(total(m))}</span><button className="secondary" onClick={() => newModule(m)}>Modifier</button></div>
               {m.reason && <p>{m.reason}</p>}
-            </div></article>)}</div>
-          {draft && <div className="editor-overlay"><section className="editor-dialog" role="dialog" aria-modal="true" aria-label="Éditeur de module"><h2>Éditeur de module</h2>
-            {error && <p className="alert error">{error}</p>}
-            <ImageField label="Image du module" value={draft.image} onChange={image => changeDraft(d => d.image=image)}/>
-            <label>Titre<input value={draft.title} onChange={e => changeDraft(d => d.title=e.target.value)}/></label>
-            <label>Description du module<textarea value={draft.description || ''} placeholder="Décrivez ce que les apprenants vont acquérir…" onChange={e => changeDraft(d => d.description=e.target.value)}/></label>
-            <label>Domaine<select value={draft.domain} onChange={e => changeDraft(d => {d.domain=e.target.value;d.specialty='';})}><option value="">Choisir un domaine</option>{data.domains.map(d => <option key={d.id}>{d.name}</option>)}</select></label>
-            <label>Sous-domaine<select value={draft.specialty} onChange={e => changeDraft(d => d.specialty=e.target.value)}><option value="">Choisir un sous-domaine</option>{(data.domains.find(d => d.name===draft.domain)?.children || []).map(c => <option key={c}>{c}</option>)}</select></label>
-            {draft.chapters.map((c,i) => <div className="detail" key={i}>
-              <strong>Durée du chapitre · {time(c.items.reduce((n,it) => n+Number(it.minutes),0))}</strong>
-              <label>Chapitre {i+1}<input value={c.title} onChange={e => changeDraft(d => d.chapters[i].title=e.target.value)}/></label>
-              {c.items.map((it,j) => <div className="row" key={j}>
-                <label>Élément<input value={it.title} onChange={e => changeDraft(d => d.chapters[i].items[j].title=e.target.value)}/></label>
-                <label>Minutes<input type="number" min="1" value={it.minutes} onChange={e => changeDraft(d => d.chapters[i].items[j].minutes=Number(e.target.value))}/></label>
-                <button className="secondary" onClick={() => changeDraft(d => d.chapters[i].items.splice(j,1))}>Retirer</button>
-              </div>)}
-              <button className="secondary" onClick={() => changeDraft(d => d.chapters[i].items.push({title:'',minutes:30}))}>Ajouter un élément</button>
-              <button className="secondary" onClick={() => changeDraft(d => d.chapters.splice(i,1))}>Retirer le chapitre</button>
-            </div>)}
-            <p>Durée totale · {time(total(draft))}</p><div className="actions">
-              <button className="secondary" onClick={() => changeDraft(d => d.chapters.push(blankChapter()))}>Ajouter un chapitre</button>
-              <button onClick={async () => {if(await action('module',{...draft,trainerId:trainer})) setDraft(null);}}>Soumettre à validation</button>
-              <button className="secondary" onClick={() => setDraft(null)}>Annuler</button>
-            </div></section></div>}
+            </div></article>)}</div></>}
+          {draft && <ModuleEditor draft={draft} domains={data.domains} change={changeDraft} error={error}
+            close={() => setDraft(null)} save={async () => {if(await action('module',{...draft,trainerId:trainer})) setDraft(null);}}/>}
         </>}
         {page==='sessions' && <SessionPlanner data={data} modules={modules} action={action}/>}
         {page==='quizzes' && <><h1>QCM et résultats</h1>
@@ -199,7 +169,10 @@ function App() {
           </>)}
         </section>)}
       </>}
-      {role==='learner' && page==='learning' && <>
+      {role==='learner' && page==='learning' && new URLSearchParams(location.search).get('live') && <LiveSession data={data}
+        sessionId={new URLSearchParams(location.search).get('live')} learner={data.learners.find(p => p.id===registration)}
+        action={action} back={() => navigate('learner','learning')}/>}
+      {role==='learner' && page==='learning' && !new URLSearchParams(location.search).get('live') && <>
         <div className="page-heading"><div className="section-kicker">ESPACE APPRENANT</div><h1>Mes inscriptions</h1><p>Retrouvez les programmes de vos séances.</p></div>
         {data.registrations.filter(r => r.email===data.learners.find(x => x.id===registration)?.email).map(r => {
           const s=data.sessions.find(x => x.id===r.sessionId);
@@ -210,6 +183,7 @@ function App() {
           const module=data.modules.find(m => m.id===s.moduleId);
           const elements=s.elements || (module?.chapters || []).flatMap((c,i) => s.chapters.includes(i) ? c.items.map((_,j) => ({chapter:i,item:j})) : []);
           return <section className="panel" key={r.id}><h2>{moduleName(s.moduleId)}</h2><p>{date(s.start)} · {modes[r.mode]}</p>
+            {r.mode==='online' && Date.now()>=Date.parse(s.start) && !ended && <button onClick={() => navigateTo('/learner/learning?live='+s.id)}>Ouvrir la séance en direct</button>}
             <h3>Programme de la séance</h3>
             <ul>{elements.map((e,i) => {const item=module?.chapters[e.chapter]?.items[e.item];return item ? <li key={i}>{item.title} · {item.minutes} min</li> : null;})}</ul>
             <h3>Évaluer la séance</h3>{rating ? <p>Note enregistrée · {rating.stars}/5</p> : ended && !attended ? <p>La participation doit être confirmée par le suivi de présence.</p> : ended ? form(b => action('rate',{registrationId:r.id,stars:Number(b.stars),comment:b.comment}),<>

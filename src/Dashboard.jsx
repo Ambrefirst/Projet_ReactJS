@@ -16,7 +16,7 @@ export function Dashboard({data,role,trainer,registration,navigate}) {
   const format=d => new Date(d).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'});
   const upcoming=sessions.filter(s => Date.parse(s.end)>Date.now()).sort((a,b) => Date.parse(a.start)-Date.parse(b.start));
   const metric=(label,value,page) => <button className="metric" key={label} onClick={() => navigate(role,page)}>
-    <span className="metric-icon"><Icon name={{reviews:'check',domains:'layers',modules:'book',sessions:'calendar',presence:'users',quizzes:'chart',learning:'graduation'}[page]}/></span>
+    <span className="metric-icon"><Icon name={{users:'users',trainers:'users',reviews:'check',domains:'layers',modules:'book',sessions:'calendar',presence:'users',quizzes:'chart',learning:'graduation'}[page]}/></span>
     <strong>{value}</strong><span>{label}</span>
   </button>;
   const sessionRow=s => <div className="schedule-row" key={s.id}>
@@ -33,9 +33,8 @@ export function Dashboard({data,role,trainer,registration,navigate}) {
     {role==='admin' && <>
       <div className="metrics">
         {metric('Apprenants',data.learners.length,'users')}
-        {metric('Formateurs',data.trainers.length,'reviews')}
+        {metric('Formateurs',data.trainers.length,'trainers')}
         {metric('Séances',data.sessions.length,'sessions')}
-        {metric('Formations',data.modules.filter(m => m.status==='approved').length,'domains')}
       </div>
       <div className="dashboard-columns"><ActivityChart sessions={data.sessions}/>
       <section className="dashboard-panel"><div className="section-kicker">À TRAITER</div><h2>Validations en attente</h2>
@@ -51,12 +50,14 @@ export function Dashboard({data,role,trainer,registration,navigate}) {
         {metric('Inscriptions',registrations.length,'presence')}
         {metric('Réussite QCM',attempts.length?success+' %':'—','quizzes')}
       </div>
-      <section className="dashboard-panel"><div className="section-heading"><h2>Mes prochaines séances</h2><button className="secondary" onClick={() => navigate(role,'sessions')}>Voir les séances <Icon name="arrow" size={16}/></button></div>
+      <div className="trainer-dashboard-grid"><div>
+      <section className="dashboard-panel"><div className="section-heading"><h2>Mes prochaines séances</h2><button className="text-link" onClick={() => navigate(role,'sessions')}>Voir tout <Icon name="arrow" size={16}/></button></div>
       {upcoming.map(sessionRow)}{!upcoming.length && <p>Aucune séance prévue.</p>}</section>
       <section className="dashboard-panel"><div className="section-heading"><h2>Résultats des QCM</h2><button className="secondary" onClick={() => navigate(role,'quizzes')}>Voir les résultats</button></div>
         <div className="quiz-progress"><span style={{width:success+'%'}}/></div><p>{attempts.length} tentative(s) · {attempts.length?success+' % de réussite':'Aucun résultat'}</p>
       </section>
-      <div className="actions"><button onClick={() => navigate(role,'modules')}>Gérer mes modules</button><button className="secondary" onClick={() => navigate(role,'sessions')}>Planifier une séance</button></div>
+      </div><aside className="trainer-quick"><Icon name="graduation" size={62}/><h2>Gérez vos modules et séances facilement</h2>
+        <button onClick={() => navigate(role,'modules')}>Accéder <Icon name="arrow" size={16}/></button></aside></div>
       <section className="dashboard-panel"><h2>Liste des inscrits</h2>{sessions.map(s => <details className="detail" key={s.id}>
         <summary>{title(s.moduleId)} · {format(s.start)}</summary>
         {registrations.filter(r => r.sessionId===s.id).map(r => <p key={r.id}>{r.name} · {r.mode==='online'?'À distance':'Présentiel'}</p>)}
@@ -106,9 +107,15 @@ export function ActivityChart({sessions}) {
 
   const max=Math.max(1,...months.map(m => m.count));
 
-  return <section className="dashboard-panel"><div className="section-kicker">STATISTIQUES</div><h2>Activité des séances</h2><p>Les six derniers mois</p>
+  const points=months.map((m,i) => [12+i*55,110-90*m.count/max]);
+  const line=points.map(([x,y],i) => i?'L'+x+' '+y:'M'+x+' '+y).join(' ');
+  return <section className="dashboard-panel"><div className="section-kicker">STATISTIQUES</div><h2>Activité récente</h2><p>Les six derniers mois</p>
 
-    <div className="activity-bars">{months.map(m => <div key={m.label} className="activity-column"><strong>{m.count}</strong><span style={{height:Math.max(4,90*m.count/max)+'px'}}/><small>{m.label}</small></div>)}</div>
+    <svg className="activity-line" viewBox="0 0 300 125" role="img" aria-label={months.map(m => m.label+' '+m.count).join(', ')}>
+      {[20,50,80,110].map(y => <path key={y} d={'M12 '+y+'H287'} stroke="#e2e5f5"/>)}
+      <path d={line+' L287 110 L12 110 Z'} fill="#7465ef20"/><path d={line} fill="none" stroke="#3739d9" strokeWidth="2.5" strokeLinejoin="round"/>
+      {points.map(([x,y],i) => <circle key={i} cx={x} cy={y} r="3" fill="#3739d9"/>)}
+    </svg><div className="activity-labels">{months.map(m => <small key={m.label}>{m.label}</small>)}</div>
 
   </section>;
 
