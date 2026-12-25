@@ -67,7 +67,7 @@ function App() {
           <span className="tag">{m.domain} · {m.specialty}</span><h3>{m.title}</h3><p>{trainerName(m.trainerId)} · {time(total(m))}</p>
           <button onClick={() => setSelected(selected===m.id?null:m.id)}>Voir le programme</button>
           {selected===m.id && <div className="detail">{m.chapters.map((c,i) => <div key={i}><strong>{c.title} · {time(c.items.reduce((n,it) => n+Number(it.minutes),0))}</strong><ul>{c.items.map((it,j) => <li key={j}>{it.title} · {it.minutes} min</li>)}</ul></div>)}</div>}
-          {data.sessions.filter(s => s.moduleId===m.id && sessionMatches(s)).map(s => <div className="detail" key={s.id}><strong>{date(s.start)}</strong><p>{modes[s.mode]} · {s.price} DH · {s.capacity-data.registrations.filter(r => r.sessionId===s.id).length} places</p>
+          {data.sessions.filter(s => s.moduleId===m.id && sessionMatches(s)).map(s => <div className="detail" key={s.id}><strong>{date(s.start)}</strong><p>{modes[s.mode]} · {s.minutes} min · {s.price} DH · {s.capacity-data.registrations.filter(r => r.sessionId===s.id).length} places</p>
             {(() => {const ratings=data.ratings.filter(r => r.sessionId===s.id);return ratings.length ? <p>Note moyenne · {(ratings.reduce((n,r) => n+r.stars,0)/ratings.length).toFixed(1)} / 5</p> : null;})()}
             {form(async b => {const r=await action('enroll',{...b,sessionId:s.id}); if(r) setRegistration(r.id);},<>
               {field('Nom complet','name')}{field('E-mail','email','email')}{field('Téléphone','phone','tel')}
@@ -143,6 +143,7 @@ function App() {
           {questions.map((q,i) => <section className="detail" key={i}>
             <label>Question {i+1}<input value={q.text} onChange={e => setQuestions(old => old.map((x,j) => i===j?{...x,text:e.target.value}:x))}/></label>
             {q.options.map((o,j) => <label key={j}>Réponse {j+1}<input value={o} onChange={e => setQuestions(old => old.map((x,k) => i===k?{...x,options:x.options.map((v,l) => j===l?e.target.value:v)}:x))}/></label>)}
+            <button className="secondary" onClick={() => setQuestions(old => old.map((x,j) => i===j?{...x,options:[...x.options,'']}:x))}>Ajouter une proposition</button>
             <label>Bonne réponse<select value={q.correct} onChange={e => setQuestions(old => old.map((x,j) => i===j?{...x,correct:Number(e.target.value)}:x))}>{q.options.map((_,j) => <option key={j} value={j}>Réponse {j+1}</option>)}</select></label>
             <label>Points<input type="number" min="1" value={q.points} onChange={e => setQuestions(old => old.map((x,j) => i===j?{...x,points:Number(e.target.value)}:x))}/></label>
           </section>)}
@@ -161,7 +162,11 @@ function App() {
           if (!s) return null;
           const ended=Date.now()>=Date.parse(s.end);
           const rating=data.ratings.find(x => x.registrationId===r.id);
+          const module=data.modules.find(m => m.id===s.moduleId);
+          const elements=s.elements || (module?.chapters || []).flatMap((c,i) => s.chapters.includes(i) ? c.items.map((_,j) => ({chapter:i,item:j})) : []);
           return <section className="panel" key={r.id}><h2>{moduleName(s.moduleId)}</h2><p>{date(s.start)} · {modes[r.mode]}</p>
+            <h3>Programme de la séance</h3>
+            <ul>{elements.map((e,i) => {const item=module?.chapters[e.chapter]?.items[e.item];return item ? <li key={i}>{item.title} · {item.minutes} min</li> : null;})}</ul>
             <h3>Évaluer la séance</h3>{rating ? <p>Note enregistrée · {rating.stars}/5</p> : ended ? form(b => action('rate',{registrationId:r.id,stars:Number(b.stars),comment:b.comment}),<>
               <fieldset><legend>Note</legend>{[1,2,3,4,5].map(n => <label className="check" key={n}><input type="radio" name="stars" value={n} required/>{'★'.repeat(n)} ({n}/5)</label>)}</fieldset><label>Commentaire facultatif<input name="comment"/></label>{submit('Évaluer')}</>) : <p>Disponible après la fin de la séance.</p>}
             <h3>Évaluations des apprenants</h3><p>Moyenne · {(() => {const a=data.ratings.filter(x => x.sessionId===s.id);return a.length?(a.reduce((n,x) => n+x.stars,0)/a.length).toFixed(1)+' / 5':'Aucune note';})()}</p>
