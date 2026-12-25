@@ -37,7 +37,7 @@ export function SessionPlanner({data,modules,action}) {
         <label className="check" key={key}><input type="radio" checked={mode===key} onChange={() => setMode(key)}/>{label}</label>)}</fieldset>
       <label>Places disponibles *<input name="capacity" type="number" min="1" required/></label>
       </div></div>
-      <div className="actions"><button type="button" className="secondary" onClick={() => {setModule('');setDay('');setStart('');setEnd('');setMode('onsite');setError('');}}>Annuler</button>
+      <div className="actions"><button type="button" className="secondary" onClick={e => {e.currentTarget.form.reset();setModule('');setDay('');setStart('');setEnd('');setMode('onsite');setError('');}}>Annuler</button>
         <button type="submit">Créer la séance</button></div>
     </form>
     <h2>Séances du formateur</h2><div className="course-grid">{data.sessions.filter(s => modules.some(m => m.id===s.moduleId)).map((s,i) => {

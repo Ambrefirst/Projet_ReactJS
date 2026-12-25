@@ -230,3 +230,40 @@
 .chapter-item label{margin:0}.chapter-item button{margin-bottom:0}
 .editor-total{background:var(--soft);border-radius:9px;padding:10px;margin:12px 0;text-align:center}
 @media(max-width:600px){.editor-intro{grid-template-columns:1fr}.editor-image{max-width:180px}.chapter-item{grid-template-columns:1fr 75px}.chapter-item button{grid-column:1/-1}}
+
+/* Public navigation stays horizontal independently of workspace layout. */
+.public-shell{display:block}
+.public-shell .workspace-main{width:min(1400px,100%);margin:0 auto;padding:clamp(16px,3vw,40px)}
+@media(min-width:650px) and (max-width:900px){
+ .public-shell .sidebar{flex-wrap:nowrap;gap:10px;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
+ .public-shell .side-nav{order:0;flex:1;flex-basis:auto;min-width:0;gap:2px}
+ .public-shell .side-nav button{padding:8px 6px;font-size:13px}
+ .public-shell .logo-lockup small{display:none}
+ .public-shell .side-bottom .account-label{display:block}
+}
+@media(min-width:650px) and (max-width:760px){
+ .access-page{grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr)}
+ .access-story{min-height:100vh;padding:24px}
+ .access-story-copy{margin:auto 0 0}
+ .access-story-copy p,.access-story .hero-art,.access-story-copy .hero-kicker{display:block}
+ .access-story-copy h1{font-size:38px}
+ .access-content{padding:20px}
+}
+@media(min-width:650px){
+ .role-trainer .metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+ .role-admin .metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ .role-trainer .metric,.role-admin .metric{min-width:0}
+ .trainer-dashboard-grid{grid-template-columns:minmax(0,1.8fr) minmax(110px,.7fr)}
+}
+.schedule-row>.schedule-art{flex:0 0 52px;width:52px;height:46px}
+.schedule-row .schedule-art .course-art{width:100%;height:100%}
+.editor-image .image-field label{position:relative;display:block}
+.editor-image .image-field input{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.editor-image .image-field:focus-within{outline:2px solid var(--primary)}
+@media(min-width:650px) and (max-width:900px){
+ .catalog-layout{grid-template-columns:165px minmax(0,1fr);gap:14px}
+ .catalog-filters{display:block;padding:12px}
+ .catalog-results .course-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .catalog-filters select,.catalog-filters input{min-width:0;width:100%}
+ .home-popular .course-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

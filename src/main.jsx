@@ -80,7 +80,7 @@ function App() {
     if (!identity) {navigateTo('/connexion');return;}
     navigate(identity.role,identity.role==='admin'?'dashboard':'profile');
   }
-  useEffect(() => { setDraft(null); setError(''); setMessage(''); },[location.pathname]);
+  useEffect(() => { window.scrollTo(0, 0); setDraft(null); setError(''); setMessage(''); },[location.pathname]);
   const roleNames = {public:'Visiteur',admin:'Administrateur',trainer:'Formateur',learner:'Apprenant'};
   const trainerName = id => data?.trainers.find(t => t.id === id)?.name || 'Formateur';
   const moduleName = id => data?.modules.find(m => m.id === id)?.title || 'Module';
