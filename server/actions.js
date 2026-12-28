@@ -11,12 +11,19 @@ export function executeAction(state, action, b) {
       break;
     }
     case 'domain': {
-      if (!b.name?.trim()) throw Error('Nom requis');
+      const name=String(b.name || '').trim();
+      const children=[...new Set(String(b.children || '').split(',').map(x => x.trim()).filter(Boolean))];
+      if (!name || !children.length) throw Error('Nom et sous-domaines requis');
+      if (state.domains.some(d => d.id!==b.id && d.name.toLocaleLowerCase('fr')===name.toLocaleLowerCase('fr'))) throw Error('Ce domaine existe déjà');
       if (b.id) {
-        const d = state.domains.find(x => x.id === b.id);
+        const d=state.domains.find(x => x.id===b.id);
         if (!d) throw Error('Domaine inconnu');
-        d.children = String(b.children || '').split(',').map(x => x.trim()).filter(Boolean);
-      } else state.domains.push({ id: crypto.randomUUID(), name: b.name.trim(), children: String(b.children || '').split(',').map(x => x.trim()).filter(Boolean) });
+        const modules=state.modules.filter(m => m.domain===d.name);
+        if (modules.some(m => !children.includes(m.specialty))) throw Error('Un sous-domaine est utilisé par un module');
+        for (const m of modules) m.domain=name;
+        d.name=name;
+        d.children=children;
+      } else state.domains.push({id:crypto.randomUUID(),name,children});
       break;
     }
     case 'trainer': {
@@ -53,6 +60,11 @@ export function executeAction(state, action, b) {
       if (!trainer || !domain || !b.title?.trim() || !b.description?.trim() || !Array.isArray(b.chapters) || !b.chapters.length ||
         b.chapters.some(c => !c.title?.trim() || !c.items?.length || c.items.some(i => !i.title?.trim() || !Number.isFinite(Number(i.minutes)) || Number(i.minutes) <= 0))) throw Error('Module incomplet');
       const existing = state.modules.find(m => m.id === b.id);
+      if (existing) {
+        for (const session of state.sessions.filter(s => s.moduleId===existing.id)) {
+          session.chapterSnapshot ||= structuredClone(existing.chapters);
+        }
+      }
       const module = { id: existing?.id || crypto.randomUUID(), title: b.title.trim(), description: String(b.description || '').trim(), trainerId: b.trainerId, domain: b.domain, specialty: b.specialty, chapters: b.chapters, image:b.image || existing?.image || '', status: 'pending', reason: '', history:[...(existing?.history || []),{date:new Date().toISOString(),label:existing?'Module modifié':'Module créé'}] };
       if (existing) Object.assign(existing, module);
       else state.modules.push(module);
@@ -71,7 +83,7 @@ export function executeAction(state, action, b) {
       const start = Date.parse(b.start), minutes = Number(b.minutes), capacity = Number(b.capacity), price = Number(b.price);
       if (!m || !Number.isFinite(start) || minutes <= 0 || !Number.isFinite(minutes) || !Number.isInteger(capacity) || capacity < 1 || !Number.isFinite(price) || price < 0 || !['both','onsite','online'].includes(b.mode) || !b.chapters?.length || b.chapters.some(i => !m.chapters[i])) throw Error('Séance invalide');
       if (!Array.isArray(b.elements) || !b.elements.length || b.elements.some(e => !m.chapters[e.chapter]?.items[e.item])) throw Error('Éléments invalides');
-      state.sessions.push({ id: crypto.randomUUID(), moduleId: m.id, start: new Date(start).toISOString(), end: new Date(start + minutes * 60000).toISOString(), minutes, capacity, price, mode: b.mode, chapters: b.chapters, elements: b.elements });
+      state.sessions.push({ id: crypto.randomUUID(), moduleId: m.id, start: new Date(start).toISOString(), end: new Date(start + minutes * 60000).toISOString(), minutes, capacity, price, mode: b.mode, chapters: b.chapters, elements: b.elements, chapterSnapshot:structuredClone(m.chapters) });
       break;
     }
     case 'enroll': return enroll(state, b.sessionId, b, b.mode);

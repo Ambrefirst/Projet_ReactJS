@@ -56,3 +56,31 @@ test('création d’un profil apprenant', () => {
   assert.ok(learnerProfiles(state).some(p => p.id===profile.id));
   assert.throws(() => executeAction(state,'learner-create',{name:'Sam',email:'SAM@example.test',phone:'123'}), /existant/);
 });
+
+test('gestion des domaines et cohérence des modules associés', () => {
+  const state=seed();
+  const run=(body) => executeAction(state,'domain',body);
+  const domain=state.domains.find(d => d.name===state.modules[0].domain);
+  const original=domain.name;
+  const children=domain.children.join(', ');
+  assert.throws(() => run({name:original,children}), /existe déjà/);
+  assert.throws(() => run({id:domain.id,name:original,children:'Autre'}), /utilisé/);
+  run({id:domain.id,name:'Domaine renommé',children});
+  assert.equal(state.modules[0].domain,'Domaine renommé');
+  run({name:'Nouveau domaine',children:'Premier, Second, Premier'});
+  assert.deepEqual(state.domains.at(-1).children,['Premier','Second']);
+});
+
+test('les séances conservent leur programme après modification du module', () => {
+  const state=seed();
+  const original=structuredClone(state.modules[0]);
+  const run=(action,body) => executeAction(state,action,body);
+  run('session',{moduleId:original.id,start:new Date(Date.now()+86400000).toISOString(),minutes:60,price:100,capacity:5,mode:'online',chapters:[0],elements:[{chapter:0,item:0}]});
+  const session=state.sessions.at(-1);
+  const changed=structuredClone(original);
+  changed.description ||= 'Description du module';
+  changed.chapters[0].items[0].title='Nouveau contenu';
+  run('module',changed);
+  assert.deepEqual(session.chapterSnapshot,original.chapters);
+  assert.equal(state.modules[0].status,'pending');
+});

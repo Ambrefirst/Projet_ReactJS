@@ -22,7 +22,7 @@ export function CourseCard({data,module:m,index=0,open}) {
     </div>
   </article>;
 }
-export function Home({data,open,search,catalog}) {
+export function Home({data,open,search,catalog,explore}) {
   const [query,setQuery]=React.useState('');
   const popular=data.modules.filter(m => m.status==='approved').slice(0,4);
   return <>
@@ -37,6 +37,10 @@ export function Home({data,open,search,catalog}) {
         </form>
       </div>
     </section>
+    <div className="explore-links" aria-label="Explorer le centre">
+      <button className="secondary" onClick={() => explore('domaines')}><Icon name="layers" size={17}/> Domaines</button>
+      <button className="secondary" onClick={() => explore('sessions')}><Icon name="calendar" size={17}/> Prochaines séances</button>
+    </div>
     <section className="home-popular"><div className="section-heading"><div><div className="section-kicker">À DÉCOUVRIR</div><h2>Formations populaires</h2></div>
       <button className="text-link" onClick={catalog}>Voir tout <Icon name="arrow" size={16}/></button></div>
       <div className="course-grid">{popular.map((m,i) => <CourseCard key={m.id} data={data} module={m} index={i} open={open}/>)}</div>

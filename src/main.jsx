@@ -34,7 +34,7 @@ function App() {
   const location=useLocation(), navigateTo=useNavigate();
   const [,requestedRole,requestedPage]=location.pathname.split('/');
   const role=Object.hasOwn(nav,requestedRole) ? requestedRole : 'public';
-  const page=nav[role].some(([p]) => p===requestedPage) ? requestedPage : nav[role][0][0];
+  const page=(role==='public' && ['domaines','sessions'].includes(requestedPage)) || nav[role].some(([p]) => p===requestedPage) ? requestedPage : nav[role][0][0];
   const [data,setData] = useState(null);
   const [message,setMessage] = useState(''), [error,setError] = useState('');
   const [identity,setIdentity] = useState(() => {
@@ -105,7 +105,7 @@ function App() {
       {['admin','trainer','learner'].includes(role) && ['users','sessions','statistics','notifications','evaluations'].includes(page) &&
         !(role==='trainer' && page==='sessions') && <WorkspaceViews data={data} role={role} page={page} trainer={trainer} registration={registration} navigate={navigate}/>}
       {page==='settings' && role!=='public' && <section className="panel"><h1>Paramètres</h1><label className="check"><input type="checkbox" checked={quiet} onChange={e => setQuiet(e.target.checked)}/> Réduire les animations</label></section>}
-      {role==='public' && page==='home' && <Home data={data} open={id => navigateTo('/public/catalogue/'+id)} search={q => navigateTo('/public/catalogue?q='+encodeURIComponent(q))} catalog={() => navigate('public','catalogue')}/>}
+      {role==='public' && page==='home' && <Home data={data} open={id => navigateTo('/public/catalogue/'+id)} search={q => navigateTo('/public/catalogue?q='+encodeURIComponent(q))} catalog={() => navigate('public','catalogue')} explore={p => navigate('public',p)}/>}
       {role==='public' && ['formateurs','about','contact'].includes(page) && <PublicInfo data={data} page={page} action={action} openCatalog={() => navigate('public','catalogue')}/>}
       {role==='public' && ['domaines','sessions'].includes(page) && <PublicPages data={data} page={page}
         openDomain={name => navigateTo('/public/catalogue?domaine='+encodeURIComponent(name))}
@@ -119,7 +119,7 @@ function App() {
       {role==='admin' && page==='domains' && <>
         <h1>Domaines de formation</h1>
         {form(b => action('domain',b),<>{field('Nom du domaine','name')}{field('Sous-domaines séparés par des virgules','children')}{submit('Ajouter')}</>)}
-        <div className="grid">{data.domains.map(d => card(d.id,<><h3>{d.name}</h3>{form(b => action('domain',{...b,id:d.id}),<>{field('Sous-domaines','children','text',d.children.join(', '))}{submit('Mettre à jour')}</>)}</>))}</div>
+        <div className="grid">{data.domains.map(d => card(d.id,<><h3>{d.name}</h3>{form(b => action('domain',{...b,id:d.id}),<>{field('Nom du domaine','name','text',d.name)}{field('Sous-domaines','children','text',d.children.join(', '))}{submit('Mettre à jour')}</>)}</>))}</div>
       </>}
       {role==='admin' && page==='reviews' && <ContentReview data={data} action={action}/>}
       {role==='admin' && page==='trainers' && <>
@@ -134,7 +134,7 @@ function App() {
           <button disabled={!data.trainers.some(t => t.id===trainer && t.status==='approved')} onClick={() => newModule()}>Créer un module</button></div>
           {!data.trainers.some(t => t.id===trainer && t.status==='approved') && <p className="alert">Votre profil doit être validé avant de proposer un module.</p>}
           <div className="course-grid">{modules.map((m,i) => <article className="course-card" key={m.id}>
-            <CourseArt domain={m.domain} index={i}/><div className="course-body">
+            <CourseArt title={m.title} domain={m.domain} image={m.image} index={i}/><div className="course-body">
               <span className="tag">{status[m.status]}</span><h3>{m.title}</h3>
               <p>{m.description || 'Au programme : ' + m.chapters.map(c => c.title).join(' · ')}</p>
               <div className="course-bottom"><span>{m.chapters.length} chapitre(s) · {time(total(m))}</span><button className="secondary" onClick={() => newModule(m)}>Modifier</button></div>
@@ -156,8 +156,8 @@ function App() {
             <label>Points<input type="number" min="1" value={q.points} onChange={e => setQuestions(old => old.map((x,j) => i===j?{...x,points:Number(e.target.value)}:x))}/></label>
           </section>)}
           <div className="actions"><button className="secondary" onClick={() => setQuestions(old => [...old,{text:'',options:['',''],correct:0,points:1}])}>Ajouter une question</button>
-            <button onClick={async () => {if(await action('quiz',{sessionId:quizSession,questions})) setQuestions([{text:'',options:['',''],correct:0,points:1}]);}}>Publier le QCM</button></div>
-          <h2>Résultats</h2>{data.attempts.filter(a => data.quizzes.some(q => q.id===a.quizId && data.sessions.some(s => s.id===q.sessionId && modules.some(m => m.id===s.moduleId)))).map(a => <p key={a.id}>{data.registrations.find(r => r.id===a.registrationId)?.name} · {a.score}/{a.max}</p>)}
+            <button disabled={!quizSession} onClick={async () => {if(await action('quiz',{sessionId:quizSession,questions})) setQuestions([{text:'',options:['',''],correct:0,points:1}]);}}>Publier le QCM</button></div>
+          <h2>Résultats</h2>{data.attempts.filter(a => data.quizzes.some(q => q.id===a.quizId && data.sessions.some(s => s.id===q.sessionId && modules.some(m => m.id===s.moduleId)))).map(a => <p key={a.id}>{data.registrations.find(r => r.id===a.registrationId)?.name} · {moduleName(data.sessions.find(s => s.id===data.quizzes.find(q => q.id===a.quizId)?.sessionId)?.moduleId)} · {a.score}/{a.max}</p>)}
         </>}
       </>}
       {role==='learner' && page==='profile' && <>
@@ -181,11 +181,12 @@ function App() {
           const rating=data.ratings.find(x => x.registrationId===r.id);
           const attended=data.onsiteAttendance?.includes(r.id) || data.attendanceRounds?.some(round => round.responses[r.id]);
           const module=data.modules.find(m => m.id===s.moduleId);
-          const elements=s.elements || (module?.chapters || []).flatMap((c,i) => s.chapters.includes(i) ? c.items.map((_,j) => ({chapter:i,item:j})) : []);
+          const chapters=s.chapterSnapshot || module?.chapters || [];
+          const elements=s.elements || chapters.flatMap((c,i) => s.chapters.includes(i) ? c.items.map((_,j) => ({chapter:i,item:j})) : []);
           return <section className="panel" key={r.id}><h2>{moduleName(s.moduleId)}</h2><p>{date(s.start)} · {modes[r.mode]}</p>
             {r.mode==='online' && Date.now()>=Date.parse(s.start) && !ended && <button onClick={() => navigateTo('/learner/learning?live='+s.id)}>Ouvrir la séance en direct</button>}
             <h3>Programme de la séance</h3>
-            <ul>{elements.map((e,i) => {const item=module?.chapters[e.chapter]?.items[e.item];return item ? <li key={i}>{item.title} · {item.minutes} min</li> : null;})}</ul>
+            <ul>{elements.map((e,i) => {const item=chapters[e.chapter]?.items[e.item];return item ? <li key={i}>{item.title} · {item.minutes} min</li> : null;})}</ul>
             <h3>Évaluer la séance</h3>{rating ? <p>Note enregistrée · {rating.stars}/5</p> : ended && !attended ? <p>La participation doit être confirmée par le suivi de présence.</p> : ended ? form(b => action('rate',{registrationId:r.id,stars:Number(b.stars),comment:b.comment}),<>
               <fieldset><legend>Note</legend>{[1,2,3,4,5].map(n => <label className="check" key={n}><input type="radio" name="stars" value={n} required/>{'★'.repeat(n)} ({n}/5)</label>)}</fieldset><label>Commentaire facultatif<input name="comment"/></label>{submit('Évaluer')}</>) : <p>Disponible après la fin de la séance.</p>}
             <h3>Évaluations des apprenants</h3><p>Moyenne · {(() => {const a=data.ratings.filter(x => x.sessionId===s.id);return a.length?(a.reduce((n,x) => n+x.stars,0)/a.length).toFixed(1)+' / 5':'Aucune note';})()}</p>

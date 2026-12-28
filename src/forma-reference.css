@@ -272,3 +272,5 @@
 .chapter-heading h3{margin:0}
 .chapter-heading small{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--muted)}
 .progress-session-date{font-size:13px;color:var(--muted);margin:4px 0 8px}
+
+.explore-links{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.explore-links button{display:inline-flex;align-items:center;gap:8px}
