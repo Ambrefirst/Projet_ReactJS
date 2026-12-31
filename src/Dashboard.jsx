@@ -1,6 +1,7 @@
 import React from 'react';
 import { Icon } from './Icons.jsx';
 import { Avatar, CourseArt } from './Artwork.jsx';
+import { LearnerNextAction, StatusBadge, sessionState } from './ProductViews.jsx';
 
 export function Dashboard({data,role,trainer,registration,navigate}) {
   const modules=data.modules.filter(m => m.trainerId===trainer);
@@ -16,14 +17,15 @@ export function Dashboard({data,role,trainer,registration,navigate}) {
   const format=d => new Date(d).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'});
   const upcoming=sessions.filter(s => Date.parse(s.end)>Date.now()).sort((a,b) => Date.parse(a.start)-Date.parse(b.start));
   const metric=(label,value,page) => <button className="metric" key={label} onClick={() => navigate(role,page)}>
-    <span className="metric-icon"><Icon name={{users:'users',trainers:'users',reviews:'check',domains:'layers',modules:'book',sessions:'calendar',presence:'users',quizzes:'chart',learning:'graduation'}[page]}/></span>
+    <span className="metric-icon"><Icon name={{users:'users',trainers:'users',reviews:'check',domains:'layers',modules:'book',sessions:'calendar',presence:'users',quizzes:'chart',evaluations:'check',learning:'graduation'}[page.split('?')[0]]}/></span>
     <strong>{value}</strong><span>{label}</span>
   </button>;
   const sessionRow=s => <div className="schedule-row" key={s.id}>
     <div className="schedule-art"><CourseArt title={title(s.moduleId)} domain={data.modules.find(m => m.id===s.moduleId)?.domain}/></div>
     <span className="date-tile"><strong>{new Date(s.start).getDate()}</strong><small>{new Date(s.start).toLocaleDateString('fr-FR',{month:'short'})}</small></span>
     <div><strong>{title(s.moduleId)}</strong><p>{format(s.start)} · {s.mode==='online'?'À distance':s.mode==='onsite'?'Présentiel':'Hybride'}</p></div>
-    <Icon name="calendar" size={18}/>
+    <StatusBadge state={sessionState(s)}/>
+    <button className="text-link" onClick={() => navigate(role,role==='trainer'?'sessions?session='+encodeURIComponent(s.id):'learning?focus='+encodeURIComponent(s.id))}>Voir <Icon name="arrow" size={16}/></button>
   </div>;
   return <>
     <div className="dashboard-heading">{role==='trainer' && <Avatar person={trainerPerson} size={58}/>}<div className="dashboard-heading-copy"><div className="section-kicker">ESPACE {role==='admin'?'ADMINISTRATION':role==='trainer'?'FORMATEUR':'APPRENANT'}</div>
@@ -32,15 +34,15 @@ export function Dashboard({data,role,trainer,registration,navigate}) {
       <span className="dashboard-date"><Icon name="calendar" size={18}/>{new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</span></div>
     {role==='admin' && <>
       <div className="metrics">
-        {metric('Apprenants',data.learners.length,'users')}
+        {metric('Apprenants',data.learners.length,'users?role=learner')}
         {metric('Formateurs',data.trainers.length,'trainers')}
         {metric('Séances',data.sessions.length,'sessions')}
       </div>
       <div className="dashboard-columns"><ActivityChart sessions={data.sessions}/>
       <section className="dashboard-panel"><div className="section-kicker">À TRAITER</div><h2>Validations en attente</h2>
-        <div className="queue-line"><Icon name="user"/><span>Formateurs</span><b>{data.trainers.filter(t => t.status==='pending').length}</b></div>
-        <div className="queue-line"><Icon name="book"/><span>Modules</span><b>{data.modules.filter(m => m.status==='pending').length}</b></div>
-        <button className="secondary" onClick={() => navigate(role,'reviews')}>Ouvrir les validations <Icon name="arrow" size={16}/></button>
+        <button className="queue-line product-queue-link" onClick={() => navigate(role,'trainers?status=pending')}><Icon name="user"/><span>Formateurs</span><b>{data.trainers.filter(t => t.status==='pending').length}</b><Icon name="arrow" size={15}/></button>
+        <button className="queue-line product-queue-link" onClick={() => navigate(role,'reviews?status=pending')}><Icon name="book"/><span>Modules</span><b>{data.modules.filter(m => m.status==='pending').length}</b><Icon name="arrow" size={15}/></button>
+        <button className="secondary" onClick={() => navigate(role,'reviews?status=pending')}>Ouvrir les validations <Icon name="arrow" size={16}/></button>
       </section></div>
     </>}
     {role==='trainer' && <>
@@ -68,9 +70,10 @@ export function Dashboard({data,role,trainer,registration,navigate}) {
     {role==='learner' && <>
       <div className="metrics">
         {metric('Mes inscriptions',ownRegistrations.length,'learning')}
-        {metric('Mes résultats QCM',data.attempts.filter(a => ownRegistrations.some(r => r.id===a.registrationId)).length,'learning')}
-        {metric('Mes évaluations',data.ratings.filter(a => ownRegistrations.some(r => r.id===a.registrationId)).length,'learning')}
+        {metric('Mes résultats QCM',data.attempts.filter(a => ownRegistrations.some(r => r.id===a.registrationId)).length,'evaluations')}
+        {metric('Mes avis',data.ratings.filter(a => ownRegistrations.some(r => r.id===a.registrationId)).length,'learning')}
       </div>
+      <LearnerNextAction data={data} registrations={ownRegistrations} navigate={navigate}/>
       {learnerSession && <>
         <section className="dashboard-panel"><div className="section-heading"><h2>Mes prochaines séances</h2>
           <button className="secondary" onClick={() => navigate(role,'learning')}>Mes inscriptions</button></div>

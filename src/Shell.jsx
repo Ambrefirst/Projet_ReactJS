@@ -30,7 +30,8 @@ export function Shell({role,page,nav,navigate,identity,openAccess,openAccount,si
     <div className="workspace">
       <header className="topbar">
         <div className="breadcrumb"><span>Forma</span><span className="crumb-divider">/</span><strong>{current}</strong></div>
-        {role!=='public' ? <button className="notification-button secondary" aria-label="Consulter les notifications" onClick={() => navigate(role,role==='trainer'?'notifications':role==='admin'?'reviews':'evaluations')}><Icon name="bell" size={19}/></button> :
+        {role!=='public' ? <button className="notification-button secondary" aria-label={role==='trainer'?'Consulter les notifications':role==='admin'?'Demandes de validation':'Ouvrir mon profil'}
+          onClick={() => navigate(role,role==='trainer'?'notifications':role==='admin'?'reviews?status=pending':'profile')}><Icon name={role==='learner'?'user':'bell'} size={19}/></button> :
           <button className="top-account secondary" onClick={identity?openAccount:openAccess}><Icon name="user" size={16}/>{identity?'Mon espace':'Connexion'}</button>}
       </header>
       <main className="workspace-main">{children}</main>

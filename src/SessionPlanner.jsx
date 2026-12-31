@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Icon } from './Icons.jsx';
 import { CourseArt } from './Artwork.jsx';
+import { StatusBadge, sessionState } from './ProductViews.jsx';
 
-export function SessionPlanner({data,modules,action}) {
+export function SessionPlanner({data,modules,action,onOpen}) {
   const [moduleId,setModule]=useState(''),[day,setDay]=useState(''),[start,setStart]=useState(''),[end,setEnd]=useState('');
   const [mode,setMode]=useState('onsite'),[error,setError]=useState('');
   const selected=modules.find(m => m.id===moduleId);
@@ -43,7 +44,8 @@ export function SessionPlanner({data,modules,action}) {
     <h2>Séances du formateur</h2><div className="course-grid">{data.sessions.filter(s => modules.some(m => m.id===s.moduleId)).map((s,i) => {
       const m=modules.find(m => m.id===s.moduleId);
       return <article className="course-card" key={s.id}><CourseArt title={m.title} domain={m.domain} image={m.image} index={i}/>
-        <div className="course-body"><h3>{m.title}</h3><p>{new Date(s.start).toLocaleString('fr-FR')} · {s.minutes} min</p></div></article>;
+        <div className="course-body"><h3>{m.title}</h3><p>{new Date(s.start).toLocaleString('fr-FR')} · {s.minutes} min</p>
+          <StatusBadge state={sessionState(s)}/> <button className="secondary" onClick={() => onOpen(s.id)}>Voir le détail</button></div></article>;
     })}</div>
   </>;
 }

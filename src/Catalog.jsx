@@ -4,6 +4,7 @@ import { CourseArt, HeroArt } from './Artwork.jsx';
 import { form, field, select, submit } from './ui.jsx';
 import { CourseCard, courseFacts, durationLabel } from './Home.jsx';
 import { Avatar } from './Artwork.jsx';
+import { StatusBadge, sessionState } from './ProductViews.jsx';
 
 const total=m => m.chapters.reduce((n,c) => n+c.items.reduce((s,i) => s+Number(i.minutes),0),0);
 const duration=n => `${Math.floor(n/60)} h ${String(n%60).padStart(2,'0')}`;
@@ -67,7 +68,7 @@ export function Catalog({data,moduleId,initialQuery='',initialDomain='',initialT
       {tab==='sessions' && <section className="session-list">
         {sessionsFor(selected.id).map(s => <article className="session-row" key={s.id}>
           <span className="session-icon"><Icon name="calendar"/></span>
-          <div><h3>{date(s.start)}</h3><p>{new Date(s.end).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · {modes[s.mode]} · {s.minutes} min · {s.price} DH</p>
+          <div><h3>{date(s.start)} <StatusBadge state={sessionState(s)}/></h3><p>{new Date(s.end).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · {modes[s.mode]} · {s.minutes} min · {s.price} DH</p>
             <small>{s.capacity-data.registrations.filter(r => r.sessionId===s.id).length} places disponibles {rating(s.id) && '· '+rating(s.id)}</small></div>
           {Date.parse(s.end)<=Date.now() ? <span className="tag">Terminée</span> :
             <button disabled={data.registrations.filter(r => r.sessionId===s.id).length>=s.capacity} onClick={() => {setBooking(s);setBooked(false);}}>{data.registrations.filter(r => r.sessionId===s.id).length>=s.capacity?'Complet':'S’inscrire à cette séance'}</button>}

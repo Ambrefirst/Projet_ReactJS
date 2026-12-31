@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-export function Presence({data, role, trainer, registration, action}) {
+export function Presence({data, role, trainer, registration, action, sessionId, navigate}) {
   const [now,setNow] = useState(Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -23,9 +23,9 @@ export function Presence({data, role, trainer, registration, action}) {
       </section>));
   }
   if (role!=='trainer') return null;
-  const sessions=data.sessions.filter(s => data.modules.some(m => m.id===s.moduleId && m.trainerId===trainer));
+  const sessions=data.sessions.filter(s => (!sessionId || s.id===sessionId) && data.modules.some(m => m.id===s.moduleId && m.trainerId===trainer));
   return <>
-    <h1>Suivi des présences</h1>
+    {sessionId && <button className="text-button" onClick={() => navigate('trainer','presence')}>Toutes les présences</button>}<h1>Suivi des présences</h1>
     {sessions.map(s => {
       const history=rounds.filter(r => r.sessionId===s.id);
       const registrations=data.registrations.filter(r => r.sessionId===s.id);

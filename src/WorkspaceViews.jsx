@@ -32,7 +32,7 @@ export function WorkspaceViews({data,role,page,trainer,registration,navigate}) {
   if (role==='learner' && page==='evaluations') return <><div className="page-heading"><h1>Mes évaluations</h1><p>Suivez vos résultats et vos QCM disponibles.</p></div>
     {regs.map(r => <section className="panel" key={r.id}><h2>{data.modules.find(m => m.id===data.sessions.find(s => s.id===r.sessionId)?.moduleId)?.title}</h2>
       {data.attempts.filter(a => a.registrationId===r.id).map(a => <p key={a.id}>Score · {a.score}/{a.max}</p>)}
-      <button className="secondary" onClick={() => navigate('learner','learning')}>Ouvrir la séance</button></section>)}
+      <button className="secondary" onClick={() => navigate('learner','learning?focus='+encodeURIComponent(r.sessionId))}>Ouvrir la séance</button></section>)}
     {!regs.length && <p className="empty">Aucune inscription pour le moment.</p>}</>;
   if (page==='notifications') return <><div className="page-heading"><h1>Notifications</h1></div>
     {modules.filter(m => m.status!=='approved').map(m => <section className="panel" key={m.id}><strong>{m.title}</strong><p>{m.status==='pending'?'En attente de validation':'Refusé · '+m.reason}</p></section>)}
