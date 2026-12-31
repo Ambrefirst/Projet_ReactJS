@@ -10,6 +10,8 @@
     "test:mysql": "node server/mysql.integration.js"
   },
   "dependencies": {
+    "antd": "^6.7.5",
+    "axios": "^1.23.0",
     "express": "^5.1.0",
     "mysql2": "^3.14.0",
     "react": "^19.0.0",

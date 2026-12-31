@@ -120,7 +120,7 @@ Présenter le catalogue, inscrire un apprenant, montrer la validation d’un mod
 | 9. Avis | Note et commentaire après participation à une séance terminée |
 | 10. Présence | Vérifications en temps réel et historique des réponses |
 
-Les technologies de la section 5 de l’énoncé sont recommandées. Cette version utilise React Router, Express, Socket.IO et un client MySQL. Les composants graphiques sont personnalisés et les appels HTTP utilisent fetch. Ant Design et Axios ne sont pas intégrés.
+Les technologies de la section 5 de l’énoncé sont recommandées. Cette version utilise React Router, Express, Socket.IO et un client MySQL. Les composants graphiques Forma sont personnalisés, avec Ant Design pour la progression des QCM. Axios centralise les appels HTTP dans `src/api.js`.
 
 L’accès aux profils reste une démonstration locale par e-mail. L’énoncé demande un espace personnel et la validation des formateurs, sans préciser de mécanisme de connexion par mot de passe.
 

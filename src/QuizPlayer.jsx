@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Icon } from './Icons.jsx';
+import Progress from 'antd/es/progress';
 
 export function QuizPlayer({quiz,registration,attempt,action}) {
   const [index,setIndex]=useState(0), [answers,setAnswers]=useState({}), [busy,setBusy]=useState(false);
@@ -12,7 +13,7 @@ export function QuizPlayer({quiz,registration,attempt,action}) {
   }
   return <section className="quiz-player">
     <div className="section-kicker">ÉVALUATION QCM</div>
-    <div className="quiz-progress"><span style={{width:(index+1)/quiz.questions.length*100+'%'}}/></div>
+    <Progress percent={Math.round((index+1)/quiz.questions.length*100)} showInfo={false} size="small" strokeColor="#3739d9"/>
     <small>Question {index+1} / {quiz.questions.length}</small><h3>{q.text}</h3>
     <div className="quiz-options">{q.options.map((option,i) => <label className={answers[index]===i?'selected':''} key={i}>
       <input type="radio" name={'answer-'+quiz.id+'-'+index} checked={answers[index]===i} onChange={() => setAnswers({...answers,[index]:i})}/>{option}</label>)}</div>

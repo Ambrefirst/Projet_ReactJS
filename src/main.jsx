@@ -5,6 +5,7 @@ import './style.css';
 import './forma-reference.css';
 import { form, field, select, submit, card } from './ui.jsx';
 import { io } from 'socket.io-client';
+import { loadState, runAction, apiError } from './api.js';
 import { Presence } from './Presence.jsx';
 import { Dashboard } from './Dashboard.jsx';
 import { Shell } from './Shell.jsx';
@@ -47,26 +48,22 @@ function App() {
   useEffect(() => {document.documentElement.classList.toggle('reduce-motion',quiet);localStorage.setItem('forma-reduced-motion',String(quiet));},[quiet]);
   const [questions,setQuestions] = useState([{text:'',options:['',''],correct:0,points:1}]);
   async function refresh() {
-    const r = await fetch('/api/state');
-    if (!r.ok) throw Error('API indisponible');
-    setData(await r.json());
+    setData(await loadState());
   }
   useEffect(() => {
-    refresh().catch(e => setError(e.message));
+    refresh().catch(e => setError(apiError(e)));
     const socket=io();
-    socket.on('connect', () => refresh().then(() => setError('')).catch(e => setError(e.message)));
-    socket.on('state-changed', () => refresh().catch(e => setError(e.message)));
+    socket.on('connect', () => refresh().then(() => setError('')).catch(e => setError(apiError(e))));
+    socket.on('state-changed', () => refresh().catch(e => setError(apiError(e))));
     return () => socket.disconnect();
   },[]);
   async function action(name,body) {
     setError(''); setMessage('');
     try {
-      const r = await fetch('/api/actions/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-      const result = await r.json();
-      if (!r.ok) throw Error(result.error);
+      const result = await runAction(name, body);
       await refresh(); setMessage(name === 'attempt' ? `Score : ${result.score}/${result.max}` : 'Enregistré avec succès.');
       return result;
-    } catch(e) { setError(e.message); return null; }
+    } catch(e) { setError(apiError(e)); return null; }
   }
   function navigate(r,p) { navigateTo('/'+r+'/'+p); setError(''); setMessage(''); setDraft(null); }
   function enter(person) {
