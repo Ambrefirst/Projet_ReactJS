@@ -81,14 +81,27 @@ function App() {
   function openDetail(section,id) {
     navigateTo('/public/'+section+'/'+encodeURIComponent(id),{state:{returnTo:location.pathname+location.search,returnLabel:
       location.pathname.startsWith('/public/formateurs')?'formateurs':location.pathname.startsWith('/public/sessions')?'agenda':
-      location.pathname.startsWith('/public/home')?'accueil':location.pathname.startsWith('/public/catalogue')?'catalogue':'mon espace'}});
+      location.pathname.startsWith('/public/home')?'accueil':params.get('seance')?'séance':location.pathname.startsWith('/public/catalogue')?'catalogue':'mon espace'}});
   }
   function backDetail(fallback) {
     if (location.state?.returnTo) navigateTo(location.state.returnTo);
     else navigate('public',fallback);
   }
   function openLearnerCourse(id) {
-    navigateTo('/learner/catalogue/'+encodeURIComponent(id),{state:{returnTo:location.pathname+location.search}});
+    navigateTo('/learner/catalogue/'+encodeURIComponent(id),{state:{returnTo:location.pathname+location.search,returnLabel:params.get('seance')?'séance':params.get('vue')==='agenda'?'agenda':'catalogue'}});
+  }
+  function catalogQuery(space,changes) {
+    const query=new URLSearchParams(location.search);
+    Object.entries(changes).forEach(([key,value]) => value?query.set(key,value):query.delete(key));
+    const suffix=query.toString();
+    navigateTo('/'+space+'/catalogue'+(suffix?'?'+suffix:''));
+  }
+  function catalogControls(space) {
+    return {view:params.get('vue')==='agenda'?'agenda':'catalogue',sessionId:params.get('seance'),period:params.get('periode') || 'upcoming',
+      changeView:view => catalogQuery(space,{vue:view==='agenda'?'agenda':null,seance:null,periode:null}),
+      changeDomain:domain => catalogQuery(space,{domaine:domain,vue:null,seance:null,periode:null,q:null}),
+      changeSession:id => catalogQuery(space,{vue:'agenda',seance:id}),
+      changePeriod:period => catalogQuery(space,{vue:'agenda',periode:period,seance:null})};
   }
   function enter(person) {
     const trainerData=person.role==='trainer' ? data.trainers.find(t => t.id===person.id) : null;
@@ -125,24 +138,29 @@ function App() {
       {['admin','trainer','learner'].includes(role) && ['users','sessions','statistics','notifications'].includes(page) &&
         !(role==='trainer' && page==='sessions') && !(role==='admin' && page==='users') && <WorkspaceViews data={data} role={role} page={page} trainer={trainer} registration={registration} navigate={navigate}/>}
       {page==='settings' && role!=='public' && <section className="panel"><h1>Paramètres</h1><label className="check"><input type="checkbox" checked={quiet} onChange={e => setQuiet(e.target.checked)}/> Réduire les animations</label></section>}
-      {role==='public' && page==='home' && <Home data={data} open={id => openDetail('catalogue',id)} openSession={id => openDetail('sessions',id)} search={q => navigateTo('/public/catalogue?q='+encodeURIComponent(q))} catalog={() => navigate('public','catalogue')} explore={p => navigate('public',p)}/>}
+      {role==='public' && page==='home' && <Home data={data} open={id => openDetail('catalogue',id)}
+        openSession={id => navigateTo('/public/catalogue?vue=agenda&seance='+encodeURIComponent(id))}
+        search={q => navigateTo('/public/catalogue?q='+encodeURIComponent(q))} catalog={() => navigate('public','catalogue')}
+        explore={() => navigateTo('/public/catalogue?vue=agenda')}/>}
       {role==='public' && ['formateurs','about','contact'].includes(page) && <PublicInfo data={data} page={page} action={action}
         personId={location.pathname.split('/')[3]} back={() => backDetail('formateurs')}
         openTrainer={id => id?openDetail('formateurs',id):navigate('public','formateurs')} openCourse={id => openDetail('catalogue',id)}/>}
-      {role==='public' && ['domaines','sessions'].includes(page) && <PublicPages data={data} page={page}
+      {role==='public' && (page==='domaines' || (page==='sessions' && !location.pathname.split('/')[3])) &&
+        <Navigate to={page==='sessions'?'/public/catalogue?vue=agenda':'/public/catalogue'} replace/>}
+      {role==='public' && page==='sessions' && location.pathname.split('/')[3] && <PublicPages data={data} page={page}
         sessionId={location.pathname.split('/')[3]} back={() => backDetail('sessions')}
         openDomain={name => navigateTo('/public/catalogue?domaine='+encodeURIComponent(name))}
         openSession={id => openDetail('sessions',id)} openTrainer={id => openDetail('formateurs',id)} openCourse={id => openDetail('catalogue',id)}/>}
-      {role==='public' && page==='catalogue' && <Catalog data={data} moduleId={location.pathname.split('/')[3]}
+      {role==='public' && page==='catalogue' && <Catalog data={data} {...catalogControls('public')} moduleId={location.pathname.split('/')[3]}
         initialQuery={new URLSearchParams(location.search).get('q') || ''} initialDomain={new URLSearchParams(location.search).get('domaine') || ''}
         initialTab={new URLSearchParams(location.search).get('onglet')==='seances'?'sessions':'programme'}
         open={id => openDetail('catalogue',id)} openTrainer={id => openDetail('formateurs',id)}
         backLabel={location.state?.returnLabel} back={() => backDetail('catalogue')}
         error={error} message={message} goLearner={() => identity?.role==='learner'?navigate('learner','learning'):navigateTo('/connexion')}
         enroll={body => action('enroll',body)}/>}
-      {role==='learner' && page==='catalogue' && <Catalog data={data} personal learner={data.learners.find(p => p.id===registration)}
+      {role==='learner' && page==='catalogue' && <Catalog data={data} personal {...catalogControls('learner')} learner={data.learners.find(p => p.id===registration)}
         moduleId={location.pathname.split('/')[3]} initialQuery={params.get('q') || ''} initialDomain={params.get('domaine') || ''}
-        open={openLearnerCourse} back={() => location.state?.returnTo?navigateTo(location.state.returnTo):navigate('learner','catalogue')}
+        open={openLearnerCourse} backLabel={location.state?.returnLabel} back={() => location.state?.returnTo?navigateTo(location.state.returnTo):navigate('learner','catalogue')}
         openTrainer={null} error={error} message={message} goLearner={() => navigate('learner','learning')} enroll={body => action('enroll',body)}/>}
       {role==='learner' && page==='presence' && <LearnerAttendance data={data} learnerId={registration}/>}
       {role==='admin' && page==='domains' && <>

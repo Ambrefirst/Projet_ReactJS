@@ -26,7 +26,6 @@ export function Home({data,open,search,catalog,explore,openSession}) {
   const [query,setQuery]=React.useState('');
   const popular=data.modules.filter(m => m.status==='approved').slice(0,4);
   const upcoming=data.sessions.filter(s => Date.parse(s.end)>Date.now() && data.modules.some(m => m.id===s.moduleId && m.status==='approved')).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start));
-  const next=upcoming[0];
   return <>
     <section className="home-hero">
       <div className="home-photo" aria-hidden="true"/>
@@ -39,14 +38,6 @@ export function Home({data,open,search,catalog,explore,openSession}) {
         </form>
       </div>
     </section>
-    {next && <section className="home-next-session"><span className="home-shortcut-icon"><Icon name="calendar"/></span>
-      <div><div className="section-kicker">À L’AGENDA</div><h2>{data.modules.find(m => m.id===next.moduleId)?.title}</h2>
-        <p>{new Date(next.start).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}</p></div>
-      <button className="secondary" onClick={() => openSession(next.id)}>Voir la séance <Icon name="arrow" size={16}/></button></section>}
-    <div className="explore-links" aria-label="Explorer le centre">
-      <button className="secondary" onClick={() => explore('domaines')}><Icon name="layers" size={17}/> Domaines</button>
-      <button className="secondary" onClick={() => explore('sessions')}><Icon name="calendar" size={17}/> Prochaines séances</button>
-    </div>
     <section className="home-popular"><div className="section-heading"><div><div className="section-kicker">À DÉCOUVRIR</div><h2>Formations populaires</h2></div>
       <button className="text-link" onClick={catalog}>Voir tout <Icon name="arrow" size={16}/></button></div>
       <div className="course-grid">{popular.map((m,i) => <CourseCard key={m.id} data={data} module={m} index={i} open={open}/>)}</div>

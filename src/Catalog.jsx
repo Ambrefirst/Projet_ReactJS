@@ -5,13 +5,15 @@ import { form, field, select, submit } from './ui.jsx';
 import { CourseCard, courseFacts, durationLabel } from './Home.jsx';
 import { Avatar } from './Artwork.jsx';
 import { StatusBadge, sessionState } from './ProductViews.jsx';
+import { CatalogAgenda } from './CatalogAgenda.jsx';
 
 const total=m => m.chapters.reduce((n,c) => n+c.items.reduce((s,i) => s+Number(i.minutes),0),0);
 const duration=n => `${Math.floor(n/60)} h ${String(n%60).padStart(2,'0')}`;
 const date=d => new Date(d).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'});
 const modes={both:'Hybride',onsite:'Présentiel',online:'À distance'};
 
-export function Catalog({data,personal=false,learner,moduleId,initialQuery='',initialDomain='',initialTab='programme',open,openTrainer,back,backLabel,enroll,error,message,goLearner}) {
+export function Catalog({data,personal=false,learner,moduleId,initialQuery='',initialDomain='',initialTab='programme',view='catalogue',sessionId,period,
+  changeView,changeDomain,changeSession,changePeriod,open,openTrainer,back,backLabel,enroll,error,message,goLearner}) {
   const [query,setQuery]=useState(initialQuery), [domain,setDomain]=useState(initialDomain), [specialty,setSpecialty]=useState('');
   const [mode,setMode]=useState(''), [price,setPrice]=useState(''), [day,setDay]=useState(''), [trainer,setTrainer]=useState('');
   const [filters,setFilters]=useState(false), [tab,setTab]=useState('programme'), [booking,setBooking]=useState(null), [booked,setBooked]=useState(false);
@@ -33,7 +35,7 @@ export function Catalog({data,personal=false,learner,moduleId,initialQuery='',in
     && (!(mode || price || day || trainer) || sessionsFor(m.id).some(matches)))
     .sort((a,b) => sort==='name'?a.title.localeCompare(b.title,'fr'):sort==='price'?(courseFacts(data,a).price ?? Infinity)-(courseFacts(data,b).price ?? Infinity):0);
   const selected=data.modules.find(m => m.id===moduleId && m.status==='approved');
-  function reset() {setQuery('');setDomain('');setSpecialty('');setMode('');setPrice('');setDay('');setTrainer('');}
+  function reset() {setQuery('');setDomain('');setSpecialty('');setMode('');setPrice('');setDay('');setTrainer('');changeDomain('');}
   const rating=id => {
     const ratings=data.ratings.filter(r => r.sessionId===id);
     return ratings.length ? (ratings.reduce((n,r) => n+r.stars,0)/ratings.length).toFixed(1)+'/5' : null;
@@ -41,7 +43,7 @@ export function Catalog({data,personal=false,learner,moduleId,initialQuery='',in
   if (moduleId && !selected) return <section className="empty"><Icon name="book" size={28}/><h1>Formation indisponible</h1><button onClick={back}>Retour au catalogue</button></section>;
   return <>
     {moduleId ? <>
-      <button className="text-button" onClick={back}><Icon name="back" size={17}/> Retour {backLabel==='accueil'?'à l’accueil':backLabel==='mon espace'?'à mon espace':'à '+(backLabel==='agenda'?'l’agenda':backLabel==='formateurs'?'nos formateurs':'catalogue')}</button>
+      <button className="text-button" onClick={back}><Icon name="back" size={17}/> Retour {{accueil:'à l’accueil','mon espace':'à mon espace',agenda:'à l’agenda',séance:'à la séance',formateurs:'aux formateurs'}[backLabel] || 'au catalogue'}</button>
       <section className="detail-hero"><CourseArt title={selected.title} domain={selected.domain} image={selected.image}/></section>
       <section className="course-heading detail-heading">
         <div><span className="tag">{selected.domain} · {selected.specialty}</span><h1>{selected.title}</h1>
@@ -78,10 +80,21 @@ export function Catalog({data,personal=false,learner,moduleId,initialQuery='',in
       </section>}
     </> : <>
       <div className="page-heading"><div className="section-kicker">CATALOGUE</div><h1>{personal?'Formations proposées':'Nos formations'}</h1><p>Comparez les programmes et trouvez votre prochaine séance.</p></div>
+      <div className="learner-tabs catalog-view-tabs" role="tablist" aria-label="Explorer les formations">
+        <button role="tab" aria-selected={view!=='agenda'} onClick={() => changeView('catalogue')}><Icon name="layers" size={16}/> Domaines et formations</button>
+        <button role="tab" aria-selected={view==='agenda'} onClick={() => changeView('agenda')}><Icon name="calendar" size={16}/> Agenda des séances</button>
+      </div>
+      {view==='agenda' ? <CatalogAgenda data={data} sessionId={sessionId} period={period} onSession={changeSession}
+        onAgenda={() => changeSession('')} onPeriod={changePeriod} openCourse={open}/> : <>
+      <section className="catalog-domains"><div className="section-heading"><div><div className="section-kicker">DISCIPLINES</div><h2>Explorer par domaine</h2></div></div>
+        <div className="domain-pills"><button aria-pressed={!domain} onClick={() => changeDomain('')}>Tous les domaines</button>
+          {data.domains.map(d => <button key={d.id} aria-pressed={domain===d.name} onClick={() => changeDomain(d.name)}>
+            <Icon name="layers" size={16}/> {d.name}<small>{data.modules.filter(m => m.status==='approved' && m.domain===d.name).length}</small></button>)}</div>
+      </section>
       <section id="formations" className="catalog-section">
         <div className="catalog-layout">
         <aside className="catalog-filters"><h2>Filtres</h2>
-          <label>Domaine<select value={domain} onChange={e => {setDomain(e.target.value);setSpecialty('');}}><option value="">Tous les domaines</option>{data.domains.map(d => <option key={d.id}>{d.name}</option>)}</select></label>
+          {domain && <p className="catalog-selected-domain">Domaine · {domain}</p>}
           <label>Sous-domaine<select value={specialty} onChange={e => setSpecialty(e.target.value)}><option value="">Tous</option>{data.domains.filter(d => !domain || d.name===domain).flatMap(d => d.children).map(c => <option key={c}>{c}</option>)}</select></label>
           <label>Tarif maximum (DH)<input type="number" min="0" value={price} onChange={e => setPrice(e.target.value)}/></label>
           <label>Date<input type="date" value={day} onChange={e => setDay(e.target.value)}/></label>
@@ -99,7 +112,7 @@ export function Catalog({data,personal=false,learner,moduleId,initialQuery='',in
         <div className="course-grid">{modules.map((m,i) => <CourseCard key={m.id} data={data} module={m} index={i} open={open}/>)}</div>
         {!modules.length && <div className="empty"><Icon name="search" size={26}/><h3>Aucune formation trouvée</h3><p>Modifiez vos filtres pour élargir la recherche.</p><button className="secondary" onClick={reset}>Réinitialiser</button></div>}
         </div></div>
-      </section>
+      </section></>}
     </>}
     {booking && <div className="modal-backdrop" onMouseDown={e => {if(e.target===e.currentTarget) setBooking(null);}}>
       <section className="modal" role="dialog" aria-modal="true" aria-labelledby="booking-title">
