@@ -20,7 +20,7 @@ import { WorkspaceViews, DomainBreakdown } from './WorkspaceViews.jsx';
 import { ImageField } from './ImageField.jsx';
 import { LearnerCourses, LearnerEvaluations } from './LearnerViews.jsx';
 import { SessionPlanner } from './SessionPlanner.jsx';
-import { TrainerProfile } from './TrainerProfile.jsx';
+import { TrainerProfile, ProfileWorkspace } from './TrainerProfile.jsx';
 import { ContentReview } from './ContentReview.jsx';
 import { ModuleEditor } from './ModuleEditor.jsx';
 import { LiveSession } from './LiveSession.jsx';
@@ -167,15 +167,8 @@ function App() {
           <h2>Résultats</h2>{data.attempts.filter(a => (!quizSession || data.quizzes.some(q => q.id===a.quizId && q.sessionId===quizSession)) && data.quizzes.some(q => q.id===a.quizId && data.sessions.some(s => s.id===q.sessionId && modules.some(m => m.id===s.moduleId)))).map(a => <p key={a.id}>{data.registrations.find(r => r.id===a.registrationId)?.name} · {moduleName(data.sessions.find(s => s.id===data.quizzes.find(q => q.id===a.quizId)?.sessionId)?.moduleId)} · {a.score}/{a.max}</p>)}
         </>}
       </>}
-      {role==='learner' && page==='profile' && <>
-        <div className="page-heading"><div className="section-kicker">ESPACE APPRENANT</div><h1>Mon profil</h1><p>Gérez vos coordonnées personnelles.</p></div>
-        {data.learners.filter(r => r.id===registration).map(r => <section className="panel profile-panel" key={r.id}>
-          <div className="profile-summary"><span className="profile-initial">{r.name[0]}</span><div><h2>{r.name}</h2><p>{r.email}</p></div></div>
-          {form(b => action('profile-update',{...b,kind:'learner',id:r.id}),<>
-            {field('Nom complet','name','text',r.name)}{field('Téléphone','phone','tel',r.phone)}{submit('Enregistrer mon profil')}
-          </>)}
-        </section>)}
-      </>}
+      {role==='learner' && page==='profile' && data.learners.filter(r => r.id===registration).map(r =>
+        <ProfileWorkspace key={r.id} person={r} kind="learner" action={action}/>)}
       {role==='learner' && page==='learning' && new URLSearchParams(location.search).get('live') && <LiveSession data={data}
         sessionId={new URLSearchParams(location.search).get('live')} learner={data.learners.find(p => p.id===registration)}
         action={action} back={() => navigate('learner','learning')}/>}
