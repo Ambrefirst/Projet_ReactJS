@@ -11,7 +11,7 @@ const duration=n => `${Math.floor(n/60)} h ${String(n%60).padStart(2,'0')}`;
 const date=d => new Date(d).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'});
 const modes={both:'Hybride',onsite:'Présentiel',online:'À distance'};
 
-export function Catalog({data,moduleId,initialQuery='',initialDomain='',initialTab='programme',open,back,enroll,error,message,goLearner}) {
+export function Catalog({data,moduleId,initialQuery='',initialDomain='',initialTab='programme',open,openTrainer,back,backLabel,enroll,error,message,goLearner}) {
   const [query,setQuery]=useState(initialQuery), [domain,setDomain]=useState(initialDomain), [specialty,setSpecialty]=useState('');
   const [mode,setMode]=useState(''), [price,setPrice]=useState(''), [day,setDay]=useState(''), [trainer,setTrainer]=useState('');
   const [filters,setFilters]=useState(false), [tab,setTab]=useState('programme'), [booking,setBooking]=useState(null), [booked,setBooked]=useState(false);
@@ -41,12 +41,12 @@ export function Catalog({data,moduleId,initialQuery='',initialDomain='',initialT
   if (moduleId && !selected) return <section className="empty"><Icon name="book" size={28}/><h1>Formation indisponible</h1><button onClick={back}>Retour au catalogue</button></section>;
   return <>
     {moduleId ? <>
-      <button className="text-button" onClick={back}><Icon name="back" size={17}/> Retour au catalogue</button>
+      <button className="text-button" onClick={back}><Icon name="back" size={17}/> Retour {backLabel==='accueil'?'à l’accueil':backLabel==='mon espace'?'à mon espace':'à '+(backLabel==='agenda'?'l’agenda':backLabel==='formateurs'?'nos formateurs':'catalogue')}</button>
       <section className="detail-hero"><CourseArt title={selected.title} domain={selected.domain} image={selected.image}/></section>
       <section className="course-heading detail-heading">
         <div><span className="tag">{selected.domain} · {selected.specialty}</span><h1>{selected.title}</h1>
           {selected.description && <p>{selected.description}</p>}
-          <div className="course-meta"><span><Avatar person={data.trainers.find(t => t.id===selected.trainerId)} size={32}/> {trainerName(selected.trainerId)}</span><span><Icon name="clock" size={16}/> {duration(total(selected))}</span></div>
+          <div className="course-meta"><button className="trainer-inline-link" onClick={() => openTrainer(selected.trainerId)}><Avatar person={data.trainers.find(t => t.id===selected.trainerId)} size={32}/> {trainerName(selected.trainerId)}</button><span><Icon name="clock" size={16}/> {duration(total(selected))}</span></div>
         </div><div className="detail-price"><strong>{courseFacts(data,selected).price===null?'Tarif à venir':courseFacts(data,selected).price+' DH'}</strong>
           <span>★ {courseFacts(data,selected).rating || 'Nouveau'} · {courseFacts(data,selected).count} avis</span>
           <button onClick={() => setTab('sessions')}>Voir les séances</button></div>

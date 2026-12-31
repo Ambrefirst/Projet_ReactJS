@@ -78,13 +78,22 @@ function App() {
     } catch(e) { setError(apiError(e)); return null; }
   }
   function navigate(r,p) { navigateTo('/'+r+'/'+p); setError(''); setMessage(''); setDraft(null); }
+  function openDetail(section,id) {
+    navigateTo('/public/'+section+'/'+encodeURIComponent(id),{state:{returnTo:location.pathname+location.search,returnLabel:
+      location.pathname.startsWith('/public/formateurs')?'formateurs':location.pathname.startsWith('/public/sessions')?'agenda':
+      location.pathname.startsWith('/public/home')?'accueil':location.pathname.startsWith('/public/catalogue')?'catalogue':'mon espace'}});
+  }
+  function backDetail(fallback) {
+    if (location.state?.returnTo) navigateTo(location.state.returnTo);
+    else navigate('public',fallback);
+  }
   function enter(person) {
     const trainerData=person.role==='trainer' ? data.trainers.find(t => t.id===person.id) : null;
     const next={...person,photo:trainerData?.photo || ''};
     sessionStorage.setItem('forma-profile',JSON.stringify(next));setIdentity(next);
     navigate(person.role,'dashboard');
   }
-  function signOut() {sessionStorage.removeItem('forma-profile');setIdentity(null);navigate('public','catalogue');}
+  function signOut() {sessionStorage.removeItem('forma-profile');setIdentity(null);navigate('public','home');}
   function openAccount() {
     if (!identity) {navigateTo('/connexion');return;}
     navigate(identity.role,identity.role==='admin'?'dashboard':'profile');
@@ -112,15 +121,19 @@ function App() {
       {['admin','trainer','learner'].includes(role) && ['users','sessions','statistics','notifications'].includes(page) &&
         !(role==='trainer' && page==='sessions') && !(role==='admin' && page==='users') && <WorkspaceViews data={data} role={role} page={page} trainer={trainer} registration={registration} navigate={navigate}/>}
       {page==='settings' && role!=='public' && <section className="panel"><h1>Paramètres</h1><label className="check"><input type="checkbox" checked={quiet} onChange={e => setQuiet(e.target.checked)}/> Réduire les animations</label></section>}
-      {role==='public' && page==='home' && <Home data={data} open={id => navigateTo('/public/catalogue/'+id)} search={q => navigateTo('/public/catalogue?q='+encodeURIComponent(q))} catalog={() => navigate('public','catalogue')} explore={p => navigate('public',p)}/>}
-      {role==='public' && ['formateurs','about','contact'].includes(page) && <PublicInfo data={data} page={page} action={action} openCatalog={() => navigate('public','catalogue')}/>}
+      {role==='public' && page==='home' && <Home data={data} open={id => openDetail('catalogue',id)} openSession={id => openDetail('sessions',id)} search={q => navigateTo('/public/catalogue?q='+encodeURIComponent(q))} catalog={() => navigate('public','catalogue')} explore={p => navigate('public',p)}/>}
+      {role==='public' && ['formateurs','about','contact'].includes(page) && <PublicInfo data={data} page={page} action={action}
+        personId={location.pathname.split('/')[3]} back={() => backDetail('formateurs')}
+        openTrainer={id => id?openDetail('formateurs',id):navigate('public','formateurs')} openCourse={id => openDetail('catalogue',id)}/>}
       {role==='public' && ['domaines','sessions'].includes(page) && <PublicPages data={data} page={page}
+        sessionId={location.pathname.split('/')[3]} back={() => backDetail('sessions')}
         openDomain={name => navigateTo('/public/catalogue?domaine='+encodeURIComponent(name))}
-        openCourse={id => navigateTo('/public/catalogue/'+id+'?onglet=seances')}/>}
+        openSession={id => openDetail('sessions',id)} openTrainer={id => openDetail('formateurs',id)} openCourse={id => openDetail('catalogue',id)}/>}
       {role==='public' && page==='catalogue' && <Catalog data={data} moduleId={location.pathname.split('/')[3]}
         initialQuery={new URLSearchParams(location.search).get('q') || ''} initialDomain={new URLSearchParams(location.search).get('domaine') || ''}
         initialTab={new URLSearchParams(location.search).get('onglet')==='seances'?'sessions':'programme'}
-        open={id => navigateTo('/public/catalogue/'+id)} back={() => navigate('public','catalogue')}
+        open={id => openDetail('catalogue',id)} openTrainer={id => openDetail('formateurs',id)}
+        backLabel={location.state?.returnLabel} back={() => backDetail('catalogue')}
         error={error} message={message} goLearner={() => identity?.role==='learner'?navigate('learner','learning'):navigateTo('/connexion')}
         enroll={body => action('enroll',body)}/>}
       {role==='admin' && page==='domains' && <>

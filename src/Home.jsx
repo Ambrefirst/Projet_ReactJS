@@ -22,9 +22,10 @@ export function CourseCard({data,module:m,index=0,open}) {
     </div>
   </article>;
 }
-export function Home({data,open,search,catalog,explore}) {
+export function Home({data,open,search,catalog,explore,openSession}) {
   const [query,setQuery]=React.useState('');
   const popular=data.modules.filter(m => m.status==='approved').slice(0,4);
+  const next=data.sessions.filter(s => Date.parse(s.end)>Date.now() && data.modules.some(m => m.id===s.moduleId && m.status==='approved')).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))[0];
   return <>
     <section className="home-hero">
       <div className="home-photo" aria-hidden="true"/>
@@ -37,6 +38,10 @@ export function Home({data,open,search,catalog,explore}) {
         </form>
       </div>
     </section>
+    {next && <section className="home-next-session"><span className="home-shortcut-icon"><Icon name="calendar"/></span>
+      <div><div className="section-kicker">À L’AGENDA</div><h2>{data.modules.find(m => m.id===next.moduleId)?.title}</h2>
+        <p>{new Date(next.start).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}</p></div>
+      <button className="secondary" onClick={() => openSession(next.id)}>Voir la séance <Icon name="arrow" size={16}/></button></section>}
     <div className="explore-links" aria-label="Explorer le centre">
       <button className="secondary" onClick={() => explore('domaines')}><Icon name="layers" size={17}/> Domaines</button>
       <button className="secondary" onClick={() => explore('sessions')}><Icon name="calendar" size={17}/> Prochaines séances</button>
@@ -48,17 +53,32 @@ export function Home({data,open,search,catalog,explore}) {
     </section>
   </>;
 }
-export function PublicInfo({data,page,openCatalog,action}) {
+export function PublicInfo({data,page,personId,openTrainer,back,openCourse,action}) {
   const [sent,setSent]=React.useState(false);
+  const selected=data.trainers.find(t => t.id===personId && t.status==='approved');
+  if (page==='formateurs' && personId) {
+    if (!selected) return <section className="product-empty">Formateur introuvable. <button onClick={back}>Retour aux formateurs</button></section>;
+    const courses=data.modules.filter(m => m.trainerId===selected.id && m.status==='approved');
+    return <div className="learner-course-page"><button className="text-button" onClick={back}><Icon name="back" size={16}/> Retour</button>
+      <section className="profile-workspace"><div className="profile-cover"/><div className="profile-identity">
+        <div className="profile-avatar"><Avatar person={selected} size={90}/></div><div><div className="section-kicker">FORMATEUR</div><h1>{selected.name}</h1><p>{selected.specialty}</p></div></div>
+        <div className="profile-content"><h2>Parcours et expertise</h2><p>{selected.qualifications || 'Parcours non renseigné.'}</p></div></section>
+      <div className="home-section-title"><h2>Formations de {selected.name.split(' ')[0]}</h2></div>
+      <div className="course-grid">{courses.map((m,i) => <CourseCard key={m.id} data={data} module={m} index={i} open={openCourse}/>)}</div>
+      {!courses.length && <p className="home-empty">Aucune formation publiée pour le moment.</p>}</div>;
+  }
   if (page==='formateurs') return <><div className="page-heading"><div className="section-kicker">L’ÉQUIPE</div><h1>Nos formateurs</h1></div>
     <div className="people-grid">{data.trainers.filter(t => t.status==='approved').map(t => <article className="panel person-card" key={t.id}>
       <Avatar person={t} size={72}/><h2>{t.name}</h2><p>{t.specialty}</p><p>{t.qualifications}</p>
-      <button className="secondary" onClick={openCatalog}>Explorer le catalogue</button></article>)}</div></>;
+      <button className="secondary" onClick={() => openTrainer(t.id)}>Voir le profil <Icon name="arrow" size={16}/></button></article>)}</div></>;
   if (page==='contact') return <section className="panel info-panel"><div className="section-kicker">CONTACT</div><h1>Contacter Forma</h1>
     {sent ? <p className="alert">Votre message a été enregistré.</p> : <form onSubmit={async e => {e.preventDefault();const b=Object.fromEntries(new FormData(e.currentTarget));if(await action('contact',b)) setSent(true);}}>
       <label>Votre nom<input name="name" required/></label><label>Adresse e-mail<input name="email" type="email" required/></label>
       <label>Message<textarea name="message" required rows="5"/></label><button>Envoyer le message</button></form>}</section>;
-  return <section className="panel info-panel"><div className="section-kicker">À PROPOS</div><h1>Le centre Forma</h1>
-    <p>Forma rassemble les programmes, les séances et le suivi pédagogique d’un centre de formation.</p>
-    <button onClick={openCatalog}>Découvrir les formations <Icon name="arrow" size={17}/></button></section>;
+  return <div className="learner-course-page"><section className="learner-course-banner"><div><div className="section-kicker">À PROPOS</div><h1>Le centre Forma</h1>
+    <p>Un espace pour découvrir les formations, rencontrer les formateurs et suivre ses séances.</p></div></section>
+    <div className="product-split"><section className="product-panel"><h2>Notre fonctionnement</h2><p>Les formateurs structurent leurs modules en chapitres. Les programmes validés sont proposés sous forme de séances en présentiel ou à distance.</p></section>
+      <section className="product-panel"><h2>Le centre en chiffres</h2><p>{data.modules.filter(m => m.status==='approved').length} formations publiées · {data.trainers.filter(t => t.status==='approved').length} formateurs</p></section></div>
+    <section className="product-panel"><h2>Rencontrer l’équipe</h2><p>Consultez les spécialités et les parcours de nos formateurs.</p>
+      <button className="secondary" onClick={() => openTrainer()}>Découvrir les formateurs <Icon name="arrow" size={16}/></button></section></div>;
 }
