@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { HeroArt } from './Artwork.jsx';
 import { Icon } from './Icons.jsx';
 
-export function Access({data,action,onAccess,onBack}) {
-  const [mode,setMode]=useState('access'), [role,setRole]=useState('learner'), [email,setEmail]=useState('');
+export function Access({data,action,onAccess,onBack,initialMode='access'}) {
+  const [mode,setMode]=useState(initialMode), [role,setRole]=useState('learner'), [email,setEmail]=useState('');
   const [error,setError]=useState(''), [notice,setNotice]=useState('');
   const [name,setName]=useState(''), [phone,setPhone]=useState(''), [qualifications,setQualifications]=useState(''), [specialty,setSpecialty]=useState('');
   const specialties=data.domains.flatMap(d => d.children);
@@ -13,6 +13,7 @@ export function Access({data,action,onAccess,onBack}) {
     if (mode==='create') {
       const result=await action(role==='trainer'?'trainer':'learner-create',{name,phone,email:address,qualifications,specialty});
       if (!result) {setError('Création impossible. Vérifiez les informations saisies.');return;}
+      if (role==='learner' && result.id) {onAccess({role,id:result.id,name:result.name,email:result.email});return;}
       setMode('access');setNotice(role==='trainer'?'Profil envoyé pour validation. Vous pouvez consulter son état.':'Profil créé. Saisissez votre e-mail pour accéder à votre espace.');return;
     }
     const person=role==='admin' ? address==='admin@forma.test' && {id:'admin-demo',name:'Administration',email:address} :

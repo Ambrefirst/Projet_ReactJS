@@ -52,7 +52,7 @@ export function LearnerCourses({data,learnerId,focus,navigate,action}) {
   const visible=items.filter(x => tab==='all' || (tab==='ended' ? sessionState(x.session)==='ended' : sessionState(x.session)!=='ended'));
   return <div className="learner-course-page">
     <header className="learner-course-heading"><div><div className="section-kicker">ESPACE APPRENANT</div><h1>Mes inscriptions</h1><p>Les formations auxquelles vous êtes inscrit.</p></div>
-      <button className="secondary" onClick={() => navigate('public','catalogue')}><Icon name="search" size={17}/> Explorer le catalogue</button></header>
+      <button className="secondary" onClick={() => navigate('learner','catalogue')}><Icon name="search" size={17}/> Explorer le catalogue</button></header>
     <section className="learner-collection-banner"><div><div className="section-kicker">MA BIBLIOTHÈQUE</div>
       <h2>Vos formations, au même endroit</h2><p>{items.length} inscription(s) · {items.filter(x => sessionState(x.session)!=='ended').length} séance(s) à venir ou en cours</p></div>
       <HeroArt/></section>
@@ -92,5 +92,24 @@ export function LearnerEvaluations({data,learnerId,quizId,navigate,action}) {
       <h2>{module.title}</h2><p>{quiz.questions.length} question(s){attempt && ' · Score '+attempt.score+'/'+attempt.max}</p>
       <button className="learner-card-button" onClick={() => open(quiz.id)}>{attempt?'Voir mon résultat':'Commencer le QCM'} <Icon name="arrow" size={17}/></button></div></article>)}</div>
     {!visible.length && <div className="product-empty">Aucun QCM dans cette catégorie pour le moment.</div>}
+  </div>;
+}
+
+export function LearnerAttendance({data,learnerId}) {
+  const items=enrolled(data,learnerId);
+  return <div className="learner-course-page"><header className="learner-course-heading"><div>
+    <div className="section-kicker">ESPACE APPRENANT</div><h1>Mes présences</h1><p>Consultez les confirmations enregistrées pour vos séances.</p></div></header>
+    {items.map(({reg,session,module}) => {
+      const rounds=(data.attendanceRounds || []).filter(r => r.sessionId===session.id && r.registrationIds.includes(reg.id));
+      const onsite=data.onsiteAttendance?.includes(reg.id);
+      return <section className="product-panel" key={reg.id}><div className="product-section-heading"><h2>{module.title}</h2><StatusBadge state={sessionState(session)}/></div>
+        <p>{formatDate(session.start)} · {modes[reg.mode]}</p>
+        {onsite && <p className="presence-confirmed">Présence sur place confirmée</p>}
+        {rounds.map(r => <div className="product-list-line" key={r.id}><span>Vérification du {formatDate(r.started)}</span>
+          <strong>{r.responses[reg.id]?'Confirmée':Date.parse(r.deadline)>Date.now()?'En cours':'Sans réponse'}</strong></div>)}
+        {!onsite && !rounds.length && <p className="product-muted">Aucune confirmation enregistrée.</p>}
+      </section>;
+    })}
+    {!items.length && <div className="product-empty">Aucune inscription pour le moment.</div>}
   </div>;
 }

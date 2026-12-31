@@ -25,7 +25,8 @@ export function CourseCard({data,module:m,index=0,open}) {
 export function Home({data,open,search,catalog,explore,openSession}) {
   const [query,setQuery]=React.useState('');
   const popular=data.modules.filter(m => m.status==='approved').slice(0,4);
-  const next=data.sessions.filter(s => Date.parse(s.end)>Date.now() && data.modules.some(m => m.id===s.moduleId && m.status==='approved')).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))[0];
+  const upcoming=data.sessions.filter(s => Date.parse(s.end)>Date.now() && data.modules.some(m => m.id===s.moduleId && m.status==='approved')).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start));
+  const next=upcoming[0];
   return <>
     <section className="home-hero">
       <div className="home-photo" aria-hidden="true"/>
@@ -50,6 +51,14 @@ export function Home({data,open,search,catalog,explore,openSession}) {
       <button className="text-link" onClick={catalog}>Voir tout <Icon name="arrow" size={16}/></button></div>
       <div className="course-grid">{popular.map((m,i) => <CourseCard key={m.id} data={data} module={m} index={i} open={open}/>)}</div>
       {!popular.length && <p className="empty">Aucune formation publiée pour le moment.</p>}
+    </section>
+    <section className="public-news"><div className="section-heading"><div><div className="section-kicker">LE CENTRE FORMA</div><h2>Actualités et annonces</h2></div>
+      <button className="text-link" onClick={() => explore('sessions')}>Voir l’agenda <Icon name="arrow" size={16}/></button></div>
+      <div className="public-news-grid">{upcoming.slice(0,3).map(s => <article key={s.id} className="product-panel">
+        <div className="section-kicker">SÉANCE À L’AGENDA</div><h3>{data.modules.find(m => m.id===s.moduleId)?.title}</h3>
+        <p>{new Date(s.start).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'})}</p>
+        <button className="text-link" onClick={() => openSession(s.id)}>Consulter la séance <Icon name="arrow" size={16}/></button></article>)}</div>
+      {!upcoming.length && <p>Aucune séance annoncée pour le moment.</p>}
     </section>
   </>;
 }

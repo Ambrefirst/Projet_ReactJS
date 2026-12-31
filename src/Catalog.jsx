@@ -11,7 +11,7 @@ const duration=n => `${Math.floor(n/60)} h ${String(n%60).padStart(2,'0')}`;
 const date=d => new Date(d).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'});
 const modes={both:'Hybride',onsite:'Présentiel',online:'À distance'};
 
-export function Catalog({data,moduleId,initialQuery='',initialDomain='',initialTab='programme',open,openTrainer,back,backLabel,enroll,error,message,goLearner}) {
+export function Catalog({data,personal=false,learner,moduleId,initialQuery='',initialDomain='',initialTab='programme',open,openTrainer,back,backLabel,enroll,error,message,goLearner}) {
   const [query,setQuery]=useState(initialQuery), [domain,setDomain]=useState(initialDomain), [specialty,setSpecialty]=useState('');
   const [mode,setMode]=useState(''), [price,setPrice]=useState(''), [day,setDay]=useState(''), [trainer,setTrainer]=useState('');
   const [filters,setFilters]=useState(false), [tab,setTab]=useState('programme'), [booking,setBooking]=useState(null), [booked,setBooked]=useState(false);
@@ -46,7 +46,8 @@ export function Catalog({data,moduleId,initialQuery='',initialDomain='',initialT
       <section className="course-heading detail-heading">
         <div><span className="tag">{selected.domain} · {selected.specialty}</span><h1>{selected.title}</h1>
           {selected.description && <p>{selected.description}</p>}
-          <div className="course-meta"><button className="trainer-inline-link" onClick={() => openTrainer(selected.trainerId)}><Avatar person={data.trainers.find(t => t.id===selected.trainerId)} size={32}/> {trainerName(selected.trainerId)}</button><span><Icon name="clock" size={16}/> {duration(total(selected))}</span></div>
+          <div className="course-meta">{openTrainer ? <button className="trainer-inline-link" onClick={() => openTrainer(selected.trainerId)}><Avatar person={data.trainers.find(t => t.id===selected.trainerId)} size={32}/> {trainerName(selected.trainerId)}</button> :
+            <span><Avatar person={data.trainers.find(t => t.id===selected.trainerId)} size={32}/> {trainerName(selected.trainerId)}</span>}<span><Icon name="clock" size={16}/> {duration(total(selected))}</span></div>
         </div><div className="detail-price"><strong>{courseFacts(data,selected).price===null?'Tarif à venir':courseFacts(data,selected).price+' DH'}</strong>
           <span>★ {courseFacts(data,selected).rating || 'Nouveau'} · {courseFacts(data,selected).count} avis</span>
           <button onClick={() => setTab('sessions')}>Voir les séances</button></div>
@@ -76,7 +77,7 @@ export function Catalog({data,moduleId,initialQuery='',initialDomain='',initialT
         {!sessionsFor(selected.id).length && <p className="empty">Aucune séance planifiée.</p>}
       </section>}
     </> : <>
-      <div className="page-heading"><div className="section-kicker">CATALOGUE</div><h1>Nos formations</h1><p>Comparez les programmes et trouvez votre prochaine séance.</p></div>
+      <div className="page-heading"><div className="section-kicker">CATALOGUE</div><h1>{personal?'Formations proposées':'Nos formations'}</h1><p>Comparez les programmes et trouvez votre prochaine séance.</p></div>
       <section id="formations" className="catalog-section">
         <div className="catalog-layout">
         <aside className="catalog-filters"><h2>Filtres</h2>
@@ -107,7 +108,7 @@ export function Catalog({data,moduleId,initialQuery='',initialDomain='',initialT
         {error && <p className="alert error">{error}</p>}
         {booked ? <><p className="alert">Inscription enregistrée.</p><button onClick={goLearner}>Voir mon espace</button></> :
           form(async b => {if(await enroll({...b,sessionId:booking.id})) setBooked(true);},<>
-            {field('Nom complet','name')}{field('E-mail','email','email')}{field('Téléphone','phone','tel')}
+            {field('Nom complet','name','text',learner?.name || '')}{field('E-mail','email','email',learner?.email || '')}{field('Téléphone','phone','tel',learner?.phone || '')}
             {select('Participation','mode',Object.entries(modes).filter(([k]) => k!=='both' && (booking.mode==='both' || booking.mode===k)))}
             {submit('Confirmer l’inscription')}
           </>)}

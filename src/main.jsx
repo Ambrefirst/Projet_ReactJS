@@ -18,7 +18,7 @@ import { Icon } from './Icons.jsx';
 import { Home, PublicInfo } from './Home.jsx';
 import { WorkspaceViews, DomainBreakdown } from './WorkspaceViews.jsx';
 import { ImageField } from './ImageField.jsx';
-import { LearnerCourses, LearnerEvaluations } from './LearnerViews.jsx';
+import { LearnerCourses, LearnerEvaluations, LearnerAttendance } from './LearnerViews.jsx';
 import { SessionPlanner } from './SessionPlanner.jsx';
 import { TrainerProfile, ProfileWorkspace } from './TrainerProfile.jsx';
 import { ContentReview } from './ContentReview.jsx';
@@ -32,7 +32,7 @@ const date = d => new Date(d).toLocaleString('fr-FR', { dateStyle:'medium', time
 const status = { approved:'Validé', pending:'En attente', rejected:'Refusé' };
 const modes = { both:'Hybride', onsite:'Présentiel', online:'À distance' };
 const blankChapter = () => ({title:'',items:[{title:'',minutes:30}]});
-const nav = { public:[['home','Accueil'],['catalogue','Formations'],['formateurs','Formateurs'],['about','À propos'],['contact','Contact']], admin:[['dashboard','Tableau de bord'],['users','Utilisateurs'],['trainers','Formateurs'],['reviews','Contenus'],['domains','Domaines'],['sessions','Séances'],['statistics','Statistiques'],['settings','Paramètres']], trainer:[['dashboard','Tableau de bord'],['profile','Mon profil'],['modules','Mes modules'],['sessions','Mes séances'],['quizzes','Mes évaluations'],['presence','Présences'],['statistics','Mes statistiques'],['notifications','Notifications'],['settings','Paramètres']], learner:[['dashboard','Tableau de bord'],['learning','Mes inscriptions'],['evaluations','Mes évaluations'],['profile','Mon profil']] };
+const nav = { public:[['home','Accueil'],['catalogue','Formations'],['formateurs','Formateurs'],['about','À propos'],['contact','Contact']], admin:[['dashboard','Tableau de bord'],['users','Utilisateurs'],['trainers','Formateurs'],['reviews','Contenus'],['domains','Domaines'],['sessions','Séances'],['statistics','Statistiques'],['settings','Paramètres']], trainer:[['dashboard','Tableau de bord'],['profile','Mon profil'],['modules','Mes modules'],['sessions','Mes séances'],['quizzes','Mes évaluations'],['presence','Présences'],['statistics','Mes statistiques'],['notifications','Notifications'],['settings','Paramètres']], learner:[['dashboard','Tableau de bord'],['learning','Mes inscriptions'],['catalogue','Formations proposées'],['evaluations','Mes évaluations'],['presence','Mes présences'],['profile','Mon profil']] };
 function App() {
   const location=useLocation(), navigateTo=useNavigate();
   const [,requestedRole,requestedPage]=location.pathname.split('/');
@@ -87,16 +87,19 @@ function App() {
     if (location.state?.returnTo) navigateTo(location.state.returnTo);
     else navigate('public',fallback);
   }
+  function openLearnerCourse(id) {
+    navigateTo('/learner/catalogue/'+encodeURIComponent(id),{state:{returnTo:location.pathname+location.search}});
+  }
   function enter(person) {
     const trainerData=person.role==='trainer' ? data.trainers.find(t => t.id===person.id) : null;
     const next={...person,photo:trainerData?.photo || ''};
     sessionStorage.setItem('forma-profile',JSON.stringify(next));setIdentity(next);
     navigate(person.role,'dashboard');
   }
-  function signOut() {sessionStorage.removeItem('forma-profile');setIdentity(null);navigate('public','home');}
+  function signOut() {sessionStorage.removeItem('forma-profile');window.location.replace('/public/home');}
   function openAccount() {
     if (!identity) {navigateTo('/connexion');return;}
-    navigate(identity.role,identity.role==='admin'?'dashboard':'profile');
+    navigate(identity.role,'dashboard');
   }
   useEffect(() => { window.scrollTo(0, 0); setDraft(null); setError(''); setMessage(''); },[location.pathname]);
   const roleNames = {public:'Visiteur',admin:'Administrateur',trainer:'Formateur',learner:'Apprenant'};
@@ -107,11 +110,12 @@ function App() {
   }
   function changeDraft(fn) { setDraft(old => { const copy=structuredClone(old); fn(copy); return copy; }); }
   if (!data) return <main>{error || 'Chargement…'}</main>;
-  if (location.pathname==='/connexion') return <Access data={data} action={action} onAccess={enter} onBack={() => navigate('public','catalogue')}/>;
+  if (location.pathname==='/connexion' && identity) return <Navigate to={'/'+identity.role+'/dashboard'} replace/>;
+  if (location.pathname==='/connexion') return <Access data={data} initialMode={params.get('mode')==='inscription'?'create':'access'} action={action} onAccess={enter} onBack={() => navigate('public','home')}/>;
   if (role!=='public' && identity?.role!==role) return <Navigate to="/connexion" replace/>;
   const modules = data.modules.filter(m => m.trainerId === trainer);
   return <>
-    <Shell role={role} page={page} nav={nav} navigate={navigate} identity={identity && {...identity, ...(identity.role==='trainer'?data.trainers.find(t => t.id===identity.id):identity.role==='learner'?data.learners.find(t => t.id===identity.id):{})}} openAccess={() => navigateTo('/connexion')} openAccount={openAccount} signOut={signOut}>
+    <Shell role={role} page={page} nav={nav} navigate={navigate} identity={identity && {...identity, ...(identity.role==='trainer'?data.trainers.find(t => t.id===identity.id):identity.role==='learner'?data.learners.find(t => t.id===identity.id):{})}} openAccess={() => navigateTo('/connexion')} openRegister={() => navigateTo('/connexion?mode=inscription')} openAccount={openAccount} signOut={signOut}>
       {error && <p className="alert error" role="alert">{error}</p>}{message && <p className="alert" role="status">{message}</p>}
       {role==='trainer' && page==='presence' && <>
         <Presence data={data} role={role} trainer={trainer} registration={registration} action={action} sessionId={params.get('session')} navigate={navigate}/>
@@ -136,6 +140,11 @@ function App() {
         backLabel={location.state?.returnLabel} back={() => backDetail('catalogue')}
         error={error} message={message} goLearner={() => identity?.role==='learner'?navigate('learner','learning'):navigateTo('/connexion')}
         enroll={body => action('enroll',body)}/>}
+      {role==='learner' && page==='catalogue' && <Catalog data={data} personal learner={data.learners.find(p => p.id===registration)}
+        moduleId={location.pathname.split('/')[3]} initialQuery={params.get('q') || ''} initialDomain={params.get('domaine') || ''}
+        open={openLearnerCourse} back={() => location.state?.returnTo?navigateTo(location.state.returnTo):navigate('learner','catalogue')}
+        openTrainer={null} error={error} message={message} goLearner={() => navigate('learner','learning')} enroll={body => action('enroll',body)}/>}
+      {role==='learner' && page==='presence' && <LearnerAttendance data={data} learnerId={registration}/>}
       {role==='admin' && page==='domains' && <>
         <h1>Domaines de formation</h1>
         {form(b => action('domain',b),<>{field('Nom du domaine','name')}{field('Sous-domaines séparés par des virgules','children')}{submit('Ajouter')}</>)}

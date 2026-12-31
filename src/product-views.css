@@ -168,3 +168,17 @@
   .workspace-shell .signout span{display:none}
   .home-next-session{flex-wrap:wrap}
 }
+
+.forma-public{min-height:100vh;display:flex;flex-direction:column;background:#f5f6ff}
+.forma-public-header{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:24px;background:#fff;border-bottom:1px solid var(--line);padding:12px clamp(16px,4vw,64px)}
+.public-brand{display:flex;align-items:center;gap:9px;background:transparent;color:var(--ink);padding:0;font-size:21px;letter-spacing:-.04em}
+.forma-public-header nav,.forma-public-footer nav{display:flex;align-items:center;gap:5px}
+.forma-public-header nav{flex:1;justify-content:center}
+.forma-public-header nav button,.forma-public-footer nav button{background:transparent;color:var(--muted);padding:9px 12px;font-size:14px;white-space:nowrap}
+.forma-public-header nav button.active{background:var(--soft);color:var(--primary-dark);font-weight:700}
+.forma-public-header .public-access{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.public-content{width:min(1400px,100%);margin:0 auto;padding:clamp(18px,3vw,44px);flex:1}
+.forma-public-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:#fff;border-top:1px solid var(--line);padding:22px clamp(16px,4vw,64px)}
+.forma-public-footer strong{color:var(--ink);font-size:19px}.forma-public-footer p{color:var(--muted);font-size:13px;margin:3px 0}
+.public-news{margin-top:28px}.public-news-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:14px}
+@media(max-width:760px){.forma-public-header{flex-wrap:wrap;gap:8px;padding:9px 14px}.forma-public-header nav{order:3;flex:1 0 100%;justify-content:flex-start;overflow-x:auto}.forma-public-header .public-access{margin-left:auto}.forma-public-footer nav{flex-wrap:wrap}}

@@ -38,7 +38,7 @@ export function DashboardHome({data,role,trainer,registration,navigate}) {
           {role==='admin'?'Voir les validations':next?'Voir ma séance':'Accéder à mon espace'} <Icon name="arrow" size={16}/></button></div><HeroArt/>
       </section>
       <section><div className="home-section-title"><h2>Accès rapides</h2></div>
-        <div className="home-shortcuts">{shortcuts.map(([label,page,icon,count],i) => <button key={label} onClick={() => page?navigate(role,page):navigate('public','catalogue')}>
+        <div className="home-shortcuts">{shortcuts.map(([label,page,icon,count],i) => <button key={label} onClick={() => page?navigate(role,page):navigate('learner','catalogue')}>
           <span className={'home-shortcut-icon tone-'+i}><Icon name={icon} size={22}/></span><strong>{label}</strong><small>{count===null?'Ouvrir':count+' élément(s)'}</small>
         </button>)}</div></section>
       {role==='admin' ? <ActivityChart sessions={sessions}/> : <section className="home-list-panel">
