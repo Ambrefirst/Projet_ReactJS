@@ -8,7 +8,7 @@ import { form, field, select, submit, card } from './ui.jsx';
 import { io } from 'socket.io-client';
 import { loadState, runAction, apiError } from './api.js';
 import { Presence } from './Presence.jsx';
-import { Dashboard } from './Dashboard.jsx';
+import { DashboardHome } from './DashboardHome.jsx';
 import { Shell } from './Shell.jsx';
 import { Catalog } from './Catalog.jsx';
 import { Access } from './Access.jsx';
@@ -108,9 +108,7 @@ function App() {
         <Presence data={data} role={role} trainer={trainer} registration={registration} action={action} sessionId={params.get('session')} navigate={navigate}/>
       </>}
       {role==='learner' && !new URLSearchParams(location.search).get('live') && <Presence data={data} role={role} trainer={trainer} registration={registration} action={action}/>}
-      {page==='dashboard' && <Dashboard data={data} role={role} trainer={trainer} registration={registration} navigate={navigate}/>}
-      {role==='admin' && page==='dashboard' && <div className="admin-dashboard-bottom"><DomainBreakdown data={data}/>
-        <aside className="trainer-quick"><h2>Bienvenue dans votre espace administrateur</h2><button onClick={() => navigate('admin','reviews')}>Voir les contenus <Icon name="arrow" size={16}/></button></aside></div>}
+      {page==='dashboard' && <DashboardHome data={data} role={role} trainer={trainer} registration={registration} navigate={navigate}/>}
       {['admin','trainer','learner'].includes(role) && ['users','sessions','statistics','notifications'].includes(page) &&
         !(role==='trainer' && page==='sessions') && !(role==='admin' && page==='users') && <WorkspaceViews data={data} role={role} page={page} trainer={trainer} registration={registration} navigate={navigate}/>}
       {page==='settings' && role!=='public' && <section className="panel"><h1>Paramètres</h1><label className="check"><input type="checkbox" checked={quiet} onChange={e => setQuiet(e.target.checked)}/> Réduire les animations</label></section>}
