@@ -139,6 +139,7 @@ function App() {
         !(role==='trainer' && page==='sessions') && !(role==='admin' && page==='users') && <WorkspaceViews data={data} role={role} page={page} trainer={trainer} registration={registration} navigate={navigate}/>}
       {page==='settings' && role!=='public' && <section className="panel"><h1>Paramètres</h1><label className="check"><input type="checkbox" checked={quiet} onChange={e => setQuiet(e.target.checked)}/> Réduire les animations</label></section>}
       {role==='public' && page==='home' && <Home data={data} open={id => openDetail('catalogue',id)}
+        openTrainer={id => id?openDetail('formateurs',id):navigate('public','formateurs')}
         openSession={id => navigateTo('/public/catalogue?vue=agenda&seance='+encodeURIComponent(id))}
         search={q => navigateTo('/public/catalogue?q='+encodeURIComponent(q))} catalog={() => navigate('public','catalogue')}
         explore={() => navigateTo('/public/catalogue?vue=agenda')}/>}
@@ -188,7 +189,9 @@ function App() {
             close={() => setDraft(null)} save={async () => {if(await action('module',{...draft,trainerId:trainer})) setDraft(null);}}/>}
         </>}
         {page==='sessions' && (params.get('session') ? <TrainerSessionDetail data={data} sessionId={params.get('session')} trainer={trainer} navigate={navigate}/> :
-          <SessionPlanner data={data} modules={modules} action={action} onOpen={id => navigate('trainer','sessions?session='+encodeURIComponent(id))}/>)}
+          <SessionPlanner data={data} modules={modules} action={action} creating={params.get('creer')==='1'}
+            onCreate={() => navigate('trainer','sessions?creer=1')} onCancel={() => navigate('trainer','sessions')}
+            onOpen={id => navigate('trainer','sessions?session='+encodeURIComponent(id))}/>)}
         {page==='quizzes' && <><h1>QCM et résultats</h1>
           <label>Séance<select value={quizSession} onChange={e => setQuizSession(e.target.value)}><option value="">Choisir</option>
             {data.sessions.filter(s => modules.some(m => m.id===s.moduleId)).map(s => <option key={s.id} value={s.id}>{moduleName(s.moduleId)} · {date(s.start)}</option>)}

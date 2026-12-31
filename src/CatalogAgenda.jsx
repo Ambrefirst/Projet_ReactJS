@@ -2,6 +2,7 @@ import React from 'react';
 import { Icon } from './Icons.jsx';
 import { CourseArt, Avatar } from './Artwork.jsx';
 import { StatusBadge, sessionState, formatDate } from './ProductViews.jsx';
+import { SessionCalendar } from './SessionCalendar.jsx';
 
 const modes={both:'Hybride',onsite:'Présentiel',online:'À distance'};
 export function CatalogAgenda({data,sessionId,period='upcoming',onPeriod,onSession,onAgenda,openCourse}) {
@@ -28,6 +29,7 @@ export function CatalogAgenda({data,sessionId,period='upcoming',onPeriod,onSessi
   const visible=[...groups[filter]].sort((a,b)=>filter==='ended'?Date.parse(b.start)-Date.parse(a.start):Date.parse(a.start)-Date.parse(b.start));
   return <section className="learner-course-page">
     <header className="learner-course-heading"><div><h2>Agenda des séances</h2><p>Retrouvez les dates des formations et les séances passées.</p></div></header>
+    <SessionCalendar sessions={sessions} modules={data.modules} onOpen={onSession}/>
     <div className="learner-tabs" role="tablist" aria-label="Période des séances">
       {[['upcoming','À venir'],['live','En cours'],['ended','Historique']].map(([id,label]) => <button key={id} role="tab" aria-selected={filter===id} onClick={() => onPeriod(id)}>{label} · {groups[id].length}</button>)}</div>
     <div className="session-list">{visible.map(s => <article className="session-row" key={s.id}><span className="session-icon"><Icon name="calendar"/></span>

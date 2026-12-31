@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { Icon } from './Icons.jsx';
 import { CourseArt } from './Artwork.jsx';
 import { StatusBadge, sessionState } from './ProductViews.jsx';
+import { SessionCalendar } from './SessionCalendar.jsx';
 
-export function SessionPlanner({data,modules,action,onOpen}) {
+export function SessionPlanner({data,modules,action,onOpen,creating,onCreate,onCancel}) {
   const [moduleId,setModule]=useState(''),[day,setDay]=useState(''),[start,setStart]=useState(''),[end,setEnd]=useState('');
   const [mode,setMode]=useState('onsite'),[error,setError]=useState('');
   const selected=modules.find(m => m.id===moduleId);
@@ -16,10 +17,22 @@ export function SessionPlanner({data,modules,action,onOpen}) {
     const elements=(selected?.chapters || []).flatMap((c,i) => c.items.flatMap((_,j) => b['item-'+i+'-'+j]?[{chapter:i,item:j}]:[]));
     const ok=await action('session',{moduleId,start:day+'T'+start,minutes,price:b.price,capacity:b.capacity,mode,
       elements,chapters:[...new Set(elements.map(x => x.chapter))]});
-    if (ok) {element.reset();setModule('');setDay('');setStart('');setEnd('');setMode('onsite');setError('');}
+    if (ok) {element.reset();setModule('');setDay('');setStart('');setEnd('');setMode('onsite');setError('');onCancel();}
   }
+  const sessions=data.sessions.filter(s => modules.some(m => m.id===s.moduleId));
+  if (!creating) return <div className="learner-course-page">
+    <header className="learner-course-heading"><div><div className="section-kicker">ESPACE FORMATEUR</div><h1>Mes séances</h1>
+      <p>Consultez votre calendrier et ouvrez le détail d’une séance.</p></div>
+      <button onClick={onCreate}><Icon name="calendar" size={17}/> Planifier une séance</button></header>
+    <SessionCalendar sessions={sessions} modules={modules} onOpen={onOpen}/>
+    <section className="product-panel"><h2>Toutes mes séances</h2>
+      {[...sessions].sort((a,b)=>Date.parse(b.start)-Date.parse(a.start)).map(s => <button className="product-list-link" key={s.id} onClick={() => onOpen(s.id)}>
+        <span>{modules.find(m => m.id===s.moduleId)?.title}<small>{new Date(s.start).toLocaleString('fr-FR')}</small></span><StatusBadge state={sessionState(s)}/><Icon name="arrow" size={16}/></button>)}
+      {!sessions.length && <p>Aucune séance planifiée.</p>}</section>
+  </div>;
   return <>
-    <div className="page-heading"><h1>Planifier une séance</h1></div>
+    <button className="text-button" onClick={onCancel}><Icon name="back" size={16}/> Mes séances</button>
+    <div className="page-heading"><div className="section-kicker">PLANIFICATION</div><h1>Planifier une séance</h1><p>Renseignez le module, les horaires et les conditions de participation.</p></div>
     <form className="planner-form" onSubmit={save}>
       {error && <p className="alert error">{error}</p>}
       <div className="planner-columns"><div>
@@ -37,15 +50,11 @@ export function SessionPlanner({data,modules,action,onOpen}) {
       <fieldset><legend>Mode de formation</legend>{[['onsite','Présentiel'],['online','À distance'],['both','Les deux']].map(([key,label]) =>
         <label className="check" key={key}><input type="radio" checked={mode===key} onChange={() => setMode(key)}/>{label}</label>)}</fieldset>
       <label>Places disponibles *<input name="capacity" type="number" min="1" required/></label>
+      <div className="planner-calendar"><h3>Choisir une date</h3><p>Les points indiquent vos séances déjà planifiées.</p>
+        <SessionCalendar sessions={sessions} modules={modules} compact selectedDate={day} onDateSelect={setDay}/></div>
       </div></div>
-      <div className="actions"><button type="button" className="secondary" onClick={e => {e.currentTarget.form.reset();setModule('');setDay('');setStart('');setEnd('');setMode('onsite');setError('');}}>Annuler</button>
+      <div className="actions"><button type="button" className="secondary" onClick={onCancel}>Annuler</button>
         <button type="submit">Créer la séance</button></div>
     </form>
-    <h2>Séances du formateur</h2><div className="course-grid">{data.sessions.filter(s => modules.some(m => m.id===s.moduleId)).map((s,i) => {
-      const m=modules.find(m => m.id===s.moduleId);
-      return <article className="course-card" key={s.id}><CourseArt title={m.title} domain={m.domain} image={m.image} index={i}/>
-        <div className="course-body"><h3>{m.title}</h3><p>{new Date(s.start).toLocaleString('fr-FR')} · {s.minutes} min</p>
-          <StatusBadge state={sessionState(s)}/> <button className="secondary" onClick={() => onOpen(s.id)}>Voir le détail</button></div></article>;
-    })}</div>
   </>;
 }

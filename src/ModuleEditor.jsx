@@ -9,6 +9,8 @@ export function ModuleEditor({draft,domains,change,save,close,error}) {
   return <section className="module-editor">
     <div className="editor-toolbar"><button className="text-button" onClick={close}><Icon name="back" size={16}/> Retour</button>
       <button onClick={save}><Icon name="check" size={16}/> Enregistrer</button></div>
+    <div className="page-heading"><div className="section-kicker">ÉDITEUR DE FORMATION</div>
+      <h1>{draft.id?'Modifier le module':'Créer un module'}</h1><p>Présentez votre formation, puis structurez ses chapitres.</p></div>
     {error && <p className="alert error">{error}</p>}
     <div className="editor-intro">
       <div className="editor-image"><CourseArt title={draft.title} domain={draft.domain} image={draft.image}/>

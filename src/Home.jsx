@@ -22,7 +22,7 @@ export function CourseCard({data,module:m,index=0,open}) {
     </div>
   </article>;
 }
-export function Home({data,open,search,catalog,explore,openSession}) {
+export function Home({data,open,search,catalog,explore,openSession,openTrainer}) {
   const [query,setQuery]=React.useState('');
   const popular=data.modules.filter(m => m.status==='approved').slice(0,4);
   const upcoming=data.sessions.filter(s => Date.parse(s.end)>Date.now() && data.modules.some(m => m.id===s.moduleId && m.status==='approved')).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start));
@@ -38,10 +38,21 @@ export function Home({data,open,search,catalog,explore,openSession}) {
         </form>
       </div>
     </section>
+    <section className="public-benefits" aria-label="Les espaces Forma">
+      {[['book','Formations','Parcourez les programmes par domaine.'],['users','Formateurs','Découvrez les parcours de l’équipe.'],
+        ['calendar','Agenda','Consultez les dates des séances.'],['check','Suivi','Retrouvez vos activités dans votre espace.']].map(([icon,title,description]) =>
+        <div key={title}><span className="home-shortcut-icon"><Icon name={icon}/></span><strong>{title}</strong><p>{description}</p></div>)}
+    </section>
     <section className="home-popular"><div className="section-heading"><div><div className="section-kicker">À DÉCOUVRIR</div><h2>Formations populaires</h2></div>
       <button className="text-link" onClick={catalog}>Voir tout <Icon name="arrow" size={16}/></button></div>
       <div className="course-grid">{popular.map((m,i) => <CourseCard key={m.id} data={data} module={m} index={i} open={open}/>)}</div>
       {!popular.length && <p className="empty">Aucune formation publiée pour le moment.</p>}
+    </section>
+    <section className="public-team"><div className="section-heading"><div><div className="section-kicker">L’ÉQUIPE</div><h2>Rencontrez les formateurs</h2></div>
+      <button className="text-link" onClick={() => openTrainer()}>Tous les formateurs <Icon name="arrow" size={16}/></button></div>
+      <div className="public-news-grid">{data.trainers.filter(t => t.status==='approved').slice(0,3).map(t => <article key={t.id} className="product-panel">
+        <Avatar person={t} size={52}/><h3>{t.name}</h3><p>{t.specialty}</p>
+        <button className="text-link" onClick={() => openTrainer(t.id)}>Voir le profil <Icon name="arrow" size={16}/></button></article>)}</div>
     </section>
     <section className="public-news"><div className="section-heading"><div><div className="section-kicker">LE CENTRE FORMA</div><h2>Actualités et annonces</h2></div>
       <button className="text-link" onClick={() => explore('sessions')}>Voir l’agenda <Icon name="arrow" size={16}/></button></div>

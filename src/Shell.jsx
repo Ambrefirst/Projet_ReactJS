@@ -26,12 +26,12 @@ export function Shell({role,page,nav,navigate,identity,openAccess,openRegister,o
       </button>
       <div className="side-caption">ESPACE PERSONNEL</div>
       <nav className="side-nav" aria-label="Navigation principale">
-        {nav[role].map(([p,label]) => <button key={p} title={label} aria-label={label} className={page===p?'active':''} onClick={() => navigate(role,p)} aria-current={page===p?'page':undefined}>
+        {[...nav[role].filter(([p]) => p!=='profile'),...nav[role].filter(([p]) => p==='profile')].map(([p,label]) => <button key={p} title={label} aria-label={label} className={page===p?'active':''} onClick={() => navigate(role,p)} aria-current={page===p?'page':undefined}>
           <Icon name={icons[p]}/><span>{label}</span>{page===p && <i/>}</button>)}
       </nav>
       <div className="side-bottom">
-        <button className="account-button" onClick={openAccount} title={role==='admin'?'Mon espace':'Mon profil'} aria-label={role==='admin'?'Mon espace':'Mon profil'}>
-          <Avatar person={identity} size={39}/><span className="account-label"><strong>{identity?.name}</strong><small>{role==='admin'?'Mon espace':'Mon profil'}</small></span>
+        <button className="account-button" onClick={() => navigate(role,role==='admin'?'dashboard':'profile')} title={role==='admin'?'Mon espace':'Mon profil'} aria-label={role==='admin'?'Mon espace':'Ouvrir mon profil'}>
+          <Avatar person={identity} size={39}/><span className="account-label"><strong>{identity?.name}</strong><small>{{trainer:'Formateur',learner:'Apprenant',admin:'Administrateur'}[role]}</small></span>
         </button>
         <button className="signout" onClick={signOut} title="Déconnexion" aria-label="Déconnexion"><Icon name="logout" size={18}/><span>Déconnexion</span></button>
       </div>
