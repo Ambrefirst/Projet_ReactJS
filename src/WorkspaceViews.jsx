@@ -17,8 +17,6 @@ export function DomainBreakdown({data,modules=data.modules}) {
 export function WorkspaceViews({data,role,page,trainer,registration,navigate}) {
   const modules=role==='trainer'?data.modules.filter(m => m.trainerId===trainer):data.modules;
   const sessions=data.sessions.filter(s => modules.some(m => m.id===s.moduleId));
-  const own=data.learners.find(p => p.id===registration);
-  const regs=data.registrations.filter(r => own && r.email===own.email);
   if (page==='statistics') return <><div className="page-heading"><div className="section-kicker">ANALYSE</div><h1>Statistiques</h1></div>
     <div className="dashboard-columns"><ActivityChart sessions={sessions}/><DomainBreakdown data={data} modules={modules}/></div></>;
   if (role==='admin' && page==='users') return <><div className="page-heading"><h1>Utilisateurs</h1><p>Profils du centre de formation.</p></div>
@@ -29,11 +27,6 @@ export function WorkspaceViews({data,role,page,trainer,registration,navigate}) {
   if (role==='admin' && page==='sessions') return <><div className="page-heading"><h1>Séances</h1></div>
     <div className="session-list">{sessions.map(s => <article className="session-row" key={s.id}><span className="session-icon"><Icon name="calendar"/></span>
       <div><h3>{modules.find(m => m.id===s.moduleId)?.title}</h3><p>{new Date(s.start).toLocaleString('fr-FR')} · {s.price} DH · {s.capacity} places</p></div></article>)}</div></>;
-  if (role==='learner' && page==='evaluations') return <><div className="page-heading"><h1>Mes évaluations</h1><p>Suivez vos résultats et vos QCM disponibles.</p></div>
-    {regs.map(r => <section className="panel" key={r.id}><h2>{data.modules.find(m => m.id===data.sessions.find(s => s.id===r.sessionId)?.moduleId)?.title}</h2>
-      {data.attempts.filter(a => a.registrationId===r.id).map(a => <p key={a.id}>Score · {a.score}/{a.max}</p>)}
-      <button className="secondary" onClick={() => navigate('learner','learning?focus='+encodeURIComponent(r.sessionId))}>Ouvrir la séance</button></section>)}
-    {!regs.length && <p className="empty">Aucune inscription pour le moment.</p>}</>;
   if (page==='notifications') return <><div className="page-heading"><h1>Notifications</h1></div>
     {modules.filter(m => m.status!=='approved').map(m => <section className="panel" key={m.id}><strong>{m.title}</strong><p>{m.status==='pending'?'En attente de validation':'Refusé · '+m.reason}</p></section>)}
     {!modules.some(m => m.status!=='approved') && <p className="empty">Aucune notification pour le moment.</p>}</>;
